@@ -91,10 +91,10 @@ export function PantryView({
         <div className="flex items-center justify-between gap-2 mb-3">
           <div>
             <h1 className="font-display text-2xl leading-7 font-bold tracking-tight text-on-surface">
-              Mi Alacena
+              Mi Despensa
             </h1>
             <p className="text-[13px] leading-[18px] text-on-surface-variant">
-              Control de inventario del hogar
+              Atenta a la siguiente compra mamá :)
             </p>
           </div>
 

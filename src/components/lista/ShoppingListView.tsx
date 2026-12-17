@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useOptimistic, useState, useTransition } from "react";
 import {
   agregarItemALista,
@@ -11,7 +12,6 @@ import {
 } from "@/app/lista/actions";
 import {
   ArrowBackIcon,
-  CheckCircleIcon,
   CheckIcon,
   PlusIcon,
   RefreshIcon,
@@ -36,12 +36,10 @@ export function ShoppingListView({
   lista,
   articulosAlacena,
 }: ShoppingListViewProps) {
+  const router = useRouter();
   const [modoAjustar, setModoAjustar] = useState(false);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [confirmandoCero, setConfirmandoCero] = useState(false);
-  const [compraFinalizada, setCompraFinalizada] = useState<{
-    restockCount: number;
-  } | null>(null);
 
   const [, startToggleTransition] = useTransition();
   const [isMutating, startMutateTransition] = useTransition();
@@ -150,7 +148,7 @@ export function ShoppingListView({
         setFeedbackError(res.error);
         return;
       }
-      setCompraFinalizada({ restockCount: res.data.restockCount });
+      router.replace(`/lista?finalizada=1&restock=${res.data.restockCount}`);
     });
   }
 
@@ -160,30 +158,6 @@ export function ShoppingListView({
       return;
     }
     ejecutarFinalizarCompra();
-  }
-
-  if (compraFinalizada) {
-    return (
-      <div className="min-h-screen max-w-md mx-auto flex flex-col bg-surface border-x border-outline-variant px-4 py-8 justify-center">
-        <div className="border-2 border-ink rounded-sm bg-secondary-container text-on-secondary-container p-6 text-center shadow-brutal">
-          <CheckCircleIcon className="w-10 h-10 mx-auto mb-3" />
-          <h1 className="font-display text-2xl font-bold mb-1">
-            Compra finalizada
-          </h1>
-          <p className="text-[15px] mb-5">
-            {compraFinalizada.restockCount > 0
-              ? `${compraFinalizada.restockCount} ${compraFinalizada.restockCount === 1 ? "artículo regresó" : "artículos regresaron"} a tu alacena.`
-              : "La lista se cerró sin artículos marcados en carrito."}
-          </p>
-          <Link
-            href="/alacena"
-            className="inline-flex items-center justify-center min-h-12 px-5 py-2.5 bg-primary text-on-primary border-2 border-ink rounded-sm btn-brutal text-[15px] font-semibold"
-          >
-            Volver a Mi Alacena
-          </Link>
-        </div>
-      </div>
-    );
   }
 
   return (

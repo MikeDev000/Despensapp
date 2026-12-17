@@ -47,7 +47,7 @@ async function AlacenaContent({
 
 function AlacenaSkeleton() {
   return (
-    <div className="min-h-screen max-w-md mx-auto flex flex-col bg-surface border-x border-outline-variant px-4 py-4">
+    <div className="min-h-screen w-full max-w-md mx-auto flex flex-col bg-surface border-x border-outline-variant px-4 py-4">
       <div className="h-7 w-36 bg-surface-container-high rounded-xs mb-2" />
       <div className="h-4 w-52 bg-surface-container rounded-xs mb-4" />
       <div className="h-16 w-full bg-surface-container-low border-2 border-ink rounded-sm mb-3" />

@@ -2,7 +2,7 @@ import { cacheTag } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ShoppingListView } from "@/components/lista/ShoppingListView";
-import { ArrowBackIcon } from "@/components/ui/Icons";
+import { ArrowBackIcon, CheckCircleIcon } from "@/components/ui/Icons";
 import { CACHE_TAGS } from "@/infrastructure/cache/tags";
 import { listarArticulosActivos } from "@/infrastructure/repositories/articulo.repo";
 import { obtenerListaBorradorRepo } from "@/infrastructure/repositories/lista.repo";
@@ -21,12 +21,54 @@ async function getListaData() {
   return { lista, articulos };
 }
 
-async function ListaContent() {
-  const { lista, articulos } = await getListaData();
+interface ListaSearchParams {
+  finalizada?: string | string[];
+  restock?: string | string[];
+}
+
+async function ListaContent({
+  searchParams,
+}: {
+  searchParams: Promise<ListaSearchParams>;
+}) {
+  const [params, { lista, articulos }] = await Promise.all([
+    searchParams,
+    getListaData(),
+  ]);
 
   if (!lista) {
+    const esFinalizada = params.finalizada === "1";
+    const restockRaw = Array.isArray(params.restock)
+      ? params.restock[0]
+      : params.restock;
+    const restockCount = Math.max(0, Number.parseInt(restockRaw ?? "0", 10) || 0);
+
+    if (esFinalizada) {
+      return (
+        <div className="min-h-screen w-full max-w-md mx-auto flex flex-col bg-surface border-x border-outline-variant px-4 py-8 justify-center">
+          <div className="border-2 border-ink rounded-sm bg-secondary-container text-on-secondary-container p-6 text-center shadow-brutal">
+            <CheckCircleIcon className="w-10 h-10 mx-auto mb-3" />
+            <h1 className="font-display text-2xl font-bold mb-1">
+              Compra finalizada
+            </h1>
+            <p className="text-[15px] mb-5">
+              {restockCount > 0
+                ? `${restockCount} ${restockCount === 1 ? "artículo regresó" : "artículos regresaron"} a tu alacena.`
+                : "La lista se cerró sin artículos marcados en carrito."}
+            </p>
+            <Link
+              href="/alacena"
+              className="inline-flex items-center justify-center min-h-12 px-5 py-2.5 bg-primary text-on-primary border-2 border-ink rounded-sm btn-brutal text-[15px] font-semibold"
+            >
+              Volver a Mi Alacena
+            </Link>
+          </div>
+        </div>
+      );
+    }
+
     return (
-      <div className="min-h-screen max-w-md mx-auto flex flex-col bg-surface border-x border-outline-variant">
+      <div className="min-h-screen w-full max-w-md mx-auto flex flex-col bg-surface border-x border-outline-variant">
         <header className="sticky top-0 z-20 bg-surface border-b-2 border-ink px-4 pt-4 pb-3">
           <div className="flex items-center gap-2">
             <Link
@@ -73,7 +115,7 @@ async function ListaContent() {
 
 function ListaSkeleton() {
   return (
-    <div className="min-h-screen max-w-md mx-auto flex flex-col bg-surface border-x border-outline-variant px-4 py-4">
+    <div className="min-h-screen w-full max-w-md mx-auto flex flex-col bg-surface border-x border-outline-variant px-4 py-4">
       <div className="h-7 w-44 bg-surface-container-high rounded-xs mb-2" />
       <div className="h-4 w-52 bg-surface-container rounded-xs mb-4" />
       <div className="h-28 w-full bg-surface-container-low border-2 border-ink rounded-sm mb-4" />
@@ -85,10 +127,14 @@ function ListaSkeleton() {
   );
 }
 
-export default function ListaPage() {
+export default function ListaPage({
+  searchParams,
+}: {
+  searchParams: Promise<ListaSearchParams>;
+}) {
   return (
     <Suspense fallback={<ListaSkeleton />}>
-      <ListaContent />
+      <ListaContent searchParams={searchParams} />
     </Suspense>
   );
 }
