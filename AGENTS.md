@@ -44,3 +44,12 @@ Opera según el modo indicado en el turno (o infiere el más seguro si no se esp
 - **Después de editar:** Ejecuta las verificaciones pertinentes (`vitest`, `tsc --noEmit`, `eslint` o `prisma validate` según aplique) y reporta qué se probó y qué quedó pendiente.
 - **Honestidad técnica:** Nunca inventes rutas, comandos, resultados de tests ni versiones no verificadas. Si falta información o hay ambigüedad, haz preguntas breves y concretas.
 - **Formato de respuesta:** Sé directo, claro y conciso. Resume cambios clave, riesgos o siguientes pasos sin inflar texto.
+
+## Contexto de Base de Datos Local (PostgreSQL + Prisma)
+- **Motor y versión:** PostgreSQL 19 local en Windows 10, base de datos `mi_despensa` en `localhost:5432`.
+- **Credenciales:** Leer exclusivamente desde `.env` (`DATABASE_URL` y `DIRECT_URL`). Nunca imprimir, hardcodear ni commitear contraseñas o cadenas de conexión.
+- **Fuente de verdad del esquema:** `prisma/schema.prisma`. No crear, alterar ni borrar tablas manualmente vía `psql` o SQL directo; todo cambio estructural debe hacerse en `schema.prisma` seguido de `npx prisma validate` y `npx prisma migrate dev --name <descripcion_corta>`.
+- **Cliente único:** Nunca instanciar `new PrismaClient()` dentro de rutas, componentes o lógica de dominio. Importar siempre el singleton desde `src/infrastructure/db/prisma.ts`.
+- **Aislamiento de capas:** Mantener `src/core/` libre de Prisma y de cualquier acceso a BD. Las consultas y transacciones viven únicamente en `src/infrastructure/repositories/`.
+- **Integridad de datos:** Respetar la separación entre `enStock` (booleano) y `cantidadCompra` (entero), usar `Decimal` para precios/montos (nunca `Float`) y mantener `onDelete: Restrict` en relaciones históricas (`DetalleLista -> Articulo`).
+- **Seguridad en migraciones:** Antes de ejecutar cualquier comando destructivo (`migrate reset`, `DROP`, `TRUNCATE`), detenerse y pedir confirmación explícita. Si el servicio de PostgreSQL está detenido, indicar `Start-Service` en PowerShell en lugar de asumir un error de código.
