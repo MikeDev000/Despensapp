@@ -177,7 +177,7 @@ export function ShoppingListView({
           </p>
           <Link
             href="/alacena"
-            className="inline-flex items-center justify-center min-h-12 px-5 py-2.5 bg-primary text-on-primary border-2 border-ink rounded-sm shadow-brutal text-[15px] font-semibold active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+            className="inline-flex items-center justify-center min-h-12 px-5 py-2.5 bg-primary text-on-primary border-2 border-ink rounded-sm btn-brutal text-[15px] font-semibold"
           >
             Volver a Mi Alacena
           </Link>
@@ -187,7 +187,7 @@ export function ShoppingListView({
   }
 
   return (
-    <div className="min-h-screen max-w-md mx-auto flex flex-col bg-surface border-x border-outline-variant">
+    <div className="min-h-screen w-full max-w-md mx-auto flex flex-col bg-surface border-x border-outline-variant">
       {/* Contextual Header */}
       <header className="sticky top-0 z-20 bg-surface border-b-2 border-ink px-4 pt-4 pb-3">
         <div className="flex items-center justify-between gap-2 mb-3">
@@ -195,7 +195,7 @@ export function ShoppingListView({
             <Link
               href="/alacena"
               aria-label="Volver a Mi Alacena"
-              className="inline-flex items-center justify-center w-11 h-11 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-ink"
+              className="inline-flex items-center justify-center w-11 h-11 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm btn-brutal hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-ink"
             >
               <ArrowBackIcon className="w-5 h-5" />
             </Link>
@@ -213,7 +213,7 @@ export function ShoppingListView({
             type="button"
             aria-pressed={modoAjustar}
             onClick={() => setModoAjustar((prev) => !prev)}
-            className={`min-h-11 px-3 py-2 border-2 border-ink rounded-sm font-mono text-xs font-semibold transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-ink ${
+            className={`min-h-11 px-3 py-2 border-2 border-ink rounded-sm btn-brutal font-mono text-xs font-semibold focus-visible:outline-2 focus-visible:outline-ink ${
               modoAjustar
                 ? "bg-ink text-surface"
                 : "bg-surface-container-lowest text-on-surface"
@@ -303,7 +303,7 @@ export function ShoppingListView({
               type="button"
               disabled={isMutating}
               onClick={handleRegenerar}
-              className="shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3 py-2 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm font-mono text-xs font-semibold disabled:opacity-60"
+              className="shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3 py-2 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm btn-brutal font-mono text-xs font-semibold disabled:opacity-60"
             >
               <RefreshIcon className="w-4 h-4" />
               Regenerar
@@ -365,7 +365,7 @@ export function ShoppingListView({
                               type="button"
                               disabled={isMutating}
                               onClick={() => handleQuitar(item.id)}
-                              className="shrink-0 min-h-11 px-3 py-2 bg-error-container text-on-error-container border-2 border-ink rounded-sm font-mono text-xs font-semibold disabled:opacity-60"
+                              className="shrink-0 min-h-11 px-3 py-2 bg-error-container text-on-error-container border-2 border-ink rounded-sm btn-brutal font-mono text-xs font-semibold disabled:opacity-60"
                             >
                               Quitar
                             </button>
@@ -457,7 +457,7 @@ export function ShoppingListView({
                       type="button"
                       disabled={isMutating}
                       onClick={() => handleAgregar(art.id)}
-                      className="shrink-0 inline-flex items-center gap-1 min-h-11 px-3 py-2 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm font-mono text-xs font-semibold disabled:opacity-60"
+                      className="shrink-0 inline-flex items-center gap-1 min-h-11 px-3 py-2 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm btn-brutal font-mono text-xs font-semibold disabled:opacity-60"
                     >
                       <PlusIcon className="w-3.5 h-3.5" />
                       Agregar
@@ -484,7 +484,7 @@ export function ShoppingListView({
           type="button"
           disabled={isFinishing}
           onClick={handleClickFinalizar}
-          className="w-full inline-flex items-center justify-center min-h-12 px-5 py-3 bg-primary text-on-primary border-2 border-ink rounded-sm shadow-brutal text-[15px] font-semibold transition-transform duration-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-70"
+          className="w-full inline-flex items-center justify-center min-h-12 px-5 py-3 bg-primary text-on-primary border-2 border-ink rounded-sm btn-brutal text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-70"
         >
           {isFinishing ? "Finalizando compra..." : "Finalizar compra"}
         </button>
@@ -513,7 +513,7 @@ export function ShoppingListView({
               <button
                 type="button"
                 onClick={() => setConfirmandoCero(false)}
-                className="flex-1 min-h-11 px-4 py-2 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm text-[15px] font-semibold"
+                className="flex-1 min-h-11 px-4 py-2 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm btn-brutal text-[15px] font-semibold"
               >
                 Cancelar
               </button>
@@ -521,7 +521,7 @@ export function ShoppingListView({
                 type="button"
                 disabled={isFinishing}
                 onClick={ejecutarFinalizarCompra}
-                className="flex-1 min-h-11 px-4 py-2 bg-error text-on-error border-2 border-ink rounded-sm shadow-brutal text-[15px] font-semibold"
+                className="flex-1 min-h-11 px-4 py-2 bg-error text-on-error border-2 border-ink rounded-sm btn-brutal text-[15px] font-semibold"
               >
                 Finalizar igual
               </button>

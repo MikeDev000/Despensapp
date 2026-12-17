@@ -32,7 +32,7 @@ async function ListaContent() {
             <Link
               href="/alacena"
               aria-label="Volver a Mi Alacena"
-              className="inline-flex items-center justify-center w-11 h-11 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm hover:bg-surface-container-low"
+              className="inline-flex items-center justify-center w-11 h-11 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm btn-brutal hover:bg-surface-container-low"
             >
               <ArrowBackIcon className="w-5 h-5" />
             </Link>
@@ -58,7 +58,7 @@ async function ListaContent() {
             </p>
             <Link
               href="/alacena"
-              className="inline-flex items-center justify-center min-h-12 px-5 py-2.5 bg-primary text-on-primary border-2 border-ink rounded-sm shadow-brutal text-[15px] font-semibold active:translate-x-0.5 active:translate-y-0.5 active:shadow-none"
+              className="inline-flex items-center justify-center min-h-12 px-5 py-2.5 bg-primary text-on-primary border-2 border-ink rounded-sm btn-brutal text-[15px] font-semibold"
             >
               Ir a Mi Alacena
             </Link>

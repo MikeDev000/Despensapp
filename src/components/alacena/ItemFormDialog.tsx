@@ -103,7 +103,7 @@ export function ItemFormDialog({ articulo, onClose }: ItemFormDialogProps) {
             type="button"
             onClick={onClose}
             aria-label="Cerrar formulario"
-            className="inline-flex items-center justify-center w-11 h-11 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm focus-visible:outline-2 focus-visible:outline-ink"
+            className="inline-flex items-center justify-center w-11 h-11 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm btn-brutal focus-visible:outline-2 focus-visible:outline-ink"
           >
             <CloseIcon className="w-5 h-5" />
           </button>
@@ -184,7 +184,7 @@ export function ItemFormDialog({ articulo, onClose }: ItemFormDialogProps) {
                 return (
                   <label
                     key={p}
-                    className={`flex flex-col items-center justify-center min-h-11 px-2 py-1.5 border-2 border-ink rounded-sm cursor-pointer text-center transition-colors ${
+                    className={`flex flex-col items-center justify-center min-h-11 px-2 py-1.5 border-2 border-ink rounded-sm btn-brutal cursor-pointer text-center ${
                       activo
                         ? "bg-ink text-surface"
                         : "bg-surface-container-lowest text-on-surface"
@@ -225,7 +225,7 @@ export function ItemFormDialog({ articulo, onClose }: ItemFormDialogProps) {
                 type="button"
                 disabled={isPending}
                 onClick={handleDelete}
-                className="min-h-12 px-4 py-2.5 bg-error-container text-on-error-container border-2 border-ink rounded-sm font-semibold text-[15px] disabled:opacity-60"
+                className="min-h-12 px-4 py-2.5 bg-error-container text-on-error-container border-2 border-ink rounded-sm btn-brutal font-semibold text-[15px] disabled:opacity-60"
               >
                 Eliminar
               </button>
@@ -234,7 +234,7 @@ export function ItemFormDialog({ articulo, onClose }: ItemFormDialogProps) {
             <button
               type="submit"
               disabled={isPending}
-              className="flex-1 min-h-12 px-4 py-2.5 bg-primary text-on-primary border-2 border-ink rounded-sm shadow-brutal font-semibold text-[15px] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-60"
+              className="flex-1 min-h-12 px-4 py-2.5 bg-primary text-on-primary border-2 border-ink rounded-sm btn-brutal font-semibold text-[15px] disabled:opacity-60"
             >
               {isPending ? "Guardando..." : "Guardar artículo"}
             </button>

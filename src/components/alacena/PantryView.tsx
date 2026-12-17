@@ -7,6 +7,7 @@ import { BudgetDialog } from "@/components/alacena/BudgetDialog";
 import { ItemFormDialog } from "@/components/alacena/ItemFormDialog";
 import { EditIcon, PlusIcon, SearchIcon } from "@/components/ui/Icons";
 import { PriorityBadge } from "@/components/ui/PriorityBadge";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import type { Articulo } from "@/core/domain/types";
 import { calcularCostoItemCentavos } from "@/core/engine/generarListaCompras";
 import { resumenFaltantes } from "@/core/engine/resumenFaltantes";
@@ -84,7 +85,7 @@ export function PantryView({
   const faltantesTexto = `${countOut} ${countOut === 1 ? "art." : "arts."} · ${formatMXN(resumen.totalCentavos)}`;
 
   return (
-    <div className="min-h-screen max-w-md mx-auto flex flex-col bg-surface border-x border-outline-variant">
+    <div className="min-h-screen w-full max-w-md mx-auto flex flex-col bg-surface border-x border-outline-variant">
       {/* Header */}
       <header className="sticky top-0 z-20 bg-surface border-b-2 border-ink px-4 pt-4 pb-3">
         <div className="flex items-center justify-between gap-2 mb-3">
@@ -97,14 +98,17 @@ export function PantryView({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setModalArticulo(null)}
-            className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 py-2 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm shadow-brutal transition-transform duration-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-          >
-            <PlusIcon className="w-4 h-4" />
-            <span className="text-[15px] font-semibold">Artículo</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => setModalArticulo(null)}
+              className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 py-2 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm btn-brutal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              <PlusIcon className="w-4 h-4" />
+              <span className="text-[15px] font-semibold">Artículo</span>
+            </button>
+          </div>
         </div>
 
         {/* Compact Budget & Missing Summary Bar */}
@@ -121,7 +125,7 @@ export function PantryView({
           <button
             type="button"
             onClick={() => setModalPresupuesto(true)}
-            className="flex items-center gap-2 text-right min-h-11 px-2 rounded-xs hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-ink"
+            className="flex items-center gap-2 text-right min-h-11 px-2 rounded-xs hover:bg-surface-container-low transition-transform duration-100 active:translate-y-px focus-visible:outline-2 focus-visible:outline-ink"
           >
             <div className="flex flex-col items-end">
               <span className="font-mono text-xs font-semibold tracking-wider text-on-surface-variant">
@@ -150,7 +154,7 @@ export function PantryView({
           </label>
 
           <div
-            className="grid grid-cols-3 gap-1"
+            className="grid grid-cols-3 gap-1.5"
             role="tablist"
             aria-label="Filtrar artículos por disponibilidad"
           >
@@ -169,7 +173,7 @@ export function PantryView({
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setFiltro(tab.id)}
-                  className={`min-h-11 px-2 py-1.5 border-2 border-ink rounded-sm font-mono text-xs font-semibold transition-colors duration-100 ${
+                  className={`min-h-11 px-2 py-1.5 border-2 border-ink rounded-sm btn-brutal font-mono text-xs font-semibold ${
                     selected
                       ? "bg-ink text-surface"
                       : "bg-surface-container-lowest text-on-surface"
@@ -245,7 +249,7 @@ export function PantryView({
                     type="button"
                     onClick={() => handleToggleStock(item)}
                     aria-pressed={!item.enStock}
-                    className={`shrink-0 min-h-11 min-w-[96px] px-3 py-2 border-2 border-ink rounded-sm font-mono text-xs font-semibold transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-ink ${
+                    className={`shrink-0 min-h-11 min-w-[96px] px-3 py-2 border-2 border-ink rounded-sm btn-brutal font-mono text-xs font-semibold focus-visible:outline-2 focus-visible:outline-ink ${
                       item.enStock
                         ? "bg-secondary-container text-on-secondary-container"
                         : "bg-error-container text-on-error-container"
@@ -266,7 +270,7 @@ export function PantryView({
           type="button"
           onClick={handleIrDeCompras}
           disabled={isGoingShopping}
-          className="w-full inline-flex items-center justify-between min-h-12 px-5 py-3 bg-primary text-on-primary border-2 border-ink rounded-sm shadow-brutal transition-transform duration-100 active:translate-x-0.5 active:translate-y-0.5 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-70"
+          className="w-full inline-flex items-center justify-between min-h-12 px-5 py-3 bg-primary text-on-primary border-2 border-ink rounded-sm btn-brutal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-70"
         >
           <span className="text-[15px] font-semibold">
             {isGoingShopping ? "Generando lista..." : "Ir de compras"}

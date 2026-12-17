@@ -59,7 +59,7 @@ export function BudgetDialog({
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="inline-flex items-center justify-center w-11 h-11 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm focus-visible:outline-2 focus-visible:outline-ink"
+            className="inline-flex items-center justify-center w-11 h-11 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm btn-brutal focus-visible:outline-2 focus-visible:outline-ink"
           >
             <CloseIcon className="w-5 h-5" />
           </button>
@@ -94,7 +94,7 @@ export function BudgetDialog({
           <button
             type="submit"
             disabled={isPending}
-            className="w-full min-h-12 px-4 py-2.5 bg-primary text-on-primary border-2 border-ink rounded-sm shadow-brutal font-semibold text-[15px] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none disabled:opacity-60"
+            className="w-full min-h-12 px-4 py-2.5 bg-primary text-on-primary border-2 border-ink rounded-sm btn-brutal font-semibold text-[15px] disabled:opacity-60"
           >
             {isPending ? "Guardando..." : "Guardar presupuesto"}
           </button>
