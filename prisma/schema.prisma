@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -10,4 +5,75 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum OrigenPrecio {
+  MANUAL
+  PROFECO
+  TICKET
+}
+
+enum EstadoLista {
+  BORRADOR
+  FINALIZADA
+}
+
+model Usuario {
+  id                String         @id @default(uuid()) @db.Uuid
+  nombre            String
+  presupuestoLimite Decimal        @map("presupuesto_limite") @db.Decimal(10, 2)
+  articulos         Articulo[]
+  listas            ListaCompras[]
+
+  @@map("usuario")
+}
+
+model Articulo {
+  id             String         @id @default(uuid()) @db.Uuid
+  usuarioId      String         @map("usuario_id") @db.Uuid
+  nombre         String
+  prioridad      Int
+  cantidadCompra Int            @default(1) @map("cantidad_compra")
+  presentacion   String?
+  precioUnitario Decimal?       @map("precio_unitario") @db.Decimal(10, 2)
+  origenPrecio   OrigenPrecio?  @map("origen_precio")
+  enStock        Boolean        @default(true) @map("en_stock")
+  activo         Boolean        @default(true)
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  usuario        Usuario        @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  detalles       DetalleLista[]
+
+  @@index([usuarioId, enStock, prioridad])
+  @@index([usuarioId, activo])
+  @@map("articulo")
+}
+
+model ListaCompras {
+  id                  String         @id @default(uuid()) @db.Uuid
+  usuarioId           String         @map("usuario_id") @db.Uuid
+  presupuestoSnapshot Decimal        @map("presupuesto_snapshot") @db.Decimal(10, 2)
+  totalEstimado       Decimal        @map("total_estimado") @db.Decimal(10, 2)
+  presupuestoExcedido Boolean        @default(false) @map("presupuesto_excedido")
+  estado              EstadoLista    @default(BORRADOR)
+  fechaCreacion       DateTime       @default(now()) @map("fecha_creacion")
+  usuario             Usuario        @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  detalles            DetalleLista[]
+
+  @@index([usuarioId, estado])
+  @@map("lista_compras")
+}
+
+model DetalleLista {
+  id                     String       @id @default(uuid()) @db.Uuid
+  listaId                String       @map("lista_id") @db.Uuid
+  articuloId             String       @map("articulo_id") @db.Uuid
+  cantidadComprada       Int          @map("cantidad_comprada")
+  precioUnitarioAplicado Decimal      @map("precio_unitario_aplicado") @db.Decimal(10, 2)
+  incluidoPorMotor       Boolean      @default(true) @map("incluido_por_motor")
+  compradoFinal          Boolean      @default(false) @map("comprado_final")
+  lista                  ListaCompras @relation(fields: [listaId], references: [id], onDelete: Cascade)
+  articulo               Articulo     @relation(fields: [articuloId], references: [id], onDelete: Restrict)
+
+  @@unique([listaId, articuloId])
+  @@map("detalle_lista")
 }

@@ -1,26 +1,160 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  --color-ink: #111111;
+  --color-warning: #9a3412;
+  --color-on-warning: #ffffff;
+  --color-warning-container: #ffedd5;
+  --color-on-warning-container: #7c2d12;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-primary: #00452a;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #1b5e3f;
+  --color-on-primary-container: #ffffff;
+  --color-secondary: #4c6454;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #cbe6d3;
+  --color-on-secondary-container: #152b1e;
+  --color-tertiary: #65292d;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #813f43;
+  --color-on-tertiary-container: #ffffff;
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+
+  --color-background: #f8faf5;
+  --color-on-background: #191c1a;
+  --color-surface: #f8faf5;
+  --color-surface-dim: #d8dbd6;
+  --color-surface-bright: #ffffff;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f2f4ef;
+  --color-surface-container: #ecefea;
+  --color-surface-container-high: #e6e9e4;
+  --color-surface-container-highest: #e1e3de;
+  --color-on-surface: #191c1a;
+  --color-surface-variant: #dbe5dc;
+  --color-on-surface-variant: #404942;
+  --color-outline: #707972;
+  --color-outline-variant: #bfc9c0;
+  --color-inverse-surface: #2e312e;
+  --color-inverse-on-surface: #eff1ed;
+  --color-inverse-primary: #93d5ae;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --color-ink: #e1e3de;
+    --color-primary: #93d5ae;
+    --color-on-primary: #003822;
+    --color-primary-container: #1b5e3f;
+    --color-on-primary-container: #ffffff;
+    --color-secondary: #b2cdba;
+    --color-on-secondary: #1e3528;
+    --color-secondary-container: #344c3e;
+    --color-on-secondary-container: #dcefe2;
+    --color-tertiary: #ffb3b5;
+    --color-on-tertiary: #561d22;
+    --color-tertiary-container: #813f43;
+    --color-on-tertiary-container: #ffffff;
+    --color-error: #ffb4ab;
+    --color-on-error: #690005;
+    --color-error-container: #93000a;
+    --color-on-error-container: #ffdad6;
+
+    --color-background: #111412;
+    --color-on-background: #e1e3de;
+    --color-surface: #111412;
+    --color-surface-dim: #111412;
+    --color-surface-bright: #363a37;
+    --color-surface-container-lowest: #0b0f0c;
+    --color-surface-container-low: #191c1a;
+    --color-surface-container: #1d201e;
+    --color-surface-container-high: #272b28;
+    --color-surface-container-highest: #323633;
+    --color-on-surface: #e1e3de;
+    --color-surface-variant: #404942;
+    --color-on-surface-variant: #bfc9c0;
+    --color-outline: #8a938b;
+    --color-outline-variant: #404942;
+    --color-inverse-surface: #e1e3de;
+    --color-inverse-on-surface: #2e312e;
+    --color-inverse-primary: #296a4a;
   }
 }
 
+@theme inline {
+  --color-ink: var(--color-ink);
+  --color-warning: var(--color-warning);
+  --color-on-warning: var(--color-on-warning);
+  --color-warning-container: var(--color-warning-container);
+  --color-on-warning-container: var(--color-on-warning-container);
+
+  --color-primary: var(--color-primary);
+  --color-on-primary: var(--color-on-primary);
+  --color-primary-container: var(--color-primary-container);
+  --color-on-primary-container: var(--color-on-primary-container);
+  --color-secondary: var(--color-secondary);
+  --color-on-secondary: var(--color-on-secondary);
+  --color-secondary-container: var(--color-secondary-container);
+  --color-on-secondary-container: var(--color-on-secondary-container);
+  --color-tertiary: var(--color-tertiary);
+  --color-on-tertiary: var(--color-on-tertiary);
+  --color-tertiary-container: var(--color-tertiary-container);
+  --color-on-tertiary-container: var(--color-on-tertiary-container);
+  --color-error: var(--color-error);
+  --color-on-error: var(--color-on-error);
+  --color-error-container: var(--color-error-container);
+  --color-on-error-container: var(--color-on-error-container);
+
+  --color-background: var(--color-background);
+  --color-on-background: var(--color-on-background);
+  --color-surface: var(--color-surface);
+  --color-surface-dim: var(--color-surface-dim);
+  --color-surface-bright: var(--color-surface-bright);
+  --color-surface-container-lowest: var(--color-surface-container-lowest);
+  --color-surface-container-low: var(--color-surface-container-low);
+  --color-surface-container: var(--color-surface-container);
+  --color-surface-container-high: var(--color-surface-container-high);
+  --color-surface-container-highest: var(--color-surface-container-highest);
+  --color-on-surface: var(--color-on-surface);
+  --color-surface-variant: var(--color-surface-variant);
+  --color-on-surface-variant: var(--color-on-surface-variant);
+  --color-outline: var(--color-outline);
+  --color-outline-variant: var(--color-outline-variant);
+  --color-inverse-surface: var(--color-inverse-surface);
+  --color-inverse-on-surface: var(--color-inverse-on-surface);
+  --color-inverse-primary: var(--color-inverse-primary);
+
+  --font-display: var(--font-afacad-flux), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-spline-sans-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-DEFAULT: 6px;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-surface);
+  color: var(--color-on-surface);
+  font-family: var(--font-sans);
+}
+
+.shadow-brutal {
+  box-shadow: 2px 2px 0 0 var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
