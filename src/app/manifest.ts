@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Mi Despensa",
     short_name: "Despensapp",
     description:
-      "Control de inventario de alacena y lista de compras inteligente ajustada a presupuesto familiar.",
+      "Controla tu alacena y planifica tus compras.",
     start_url: "/alacena",
     scope: "/",
     display: "standalone",

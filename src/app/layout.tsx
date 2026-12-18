@@ -24,31 +24,15 @@ const splineSansMono = Spline_Sans_Mono({
 });
 
 export const metadata: Metadata = {
-  applicationName: "Mi Despensa",
   title: "Mi Despensa",
   description:
-    "Control de inventario de alacena y lista de compras inteligente ajustada a presupuesto familiar.",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "default",
-    title: "Mi Despensa",
-  },
-  icons: {
-    icon: [
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-    ],
-    apple: [
-      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
-    ],
-  },
+    "Controla tu alacena y planifica tus compras.",
 };
 
 export const viewport: Viewport = {
   themeColor: "#00452A",
   width: "device-width",
   initialScale: 1,
-  viewportFit: "cover",
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{if(localStorage.getItem("mi-despensa-theme")==="dark"){document.documentElement.setAttribute("data-theme","dark");}}catch(e){}})();`;
