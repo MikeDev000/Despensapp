@@ -96,14 +96,69 @@ export async function obtenerListaBorradorRepo(
   return row ? mapLista(row) : null;
 }
 
+export interface ResumenBorrador {
+  listaId: string;
+  enCarrito: number;
+  pendientes: number;
+}
+
+export async function contarCompradosEnBorradorRepo(
+  usuarioId: string,
+): Promise<ResumenBorrador | null> {
+  const borrador = await prisma.listaCompras.findFirst({
+    where: {
+      usuarioId,
+      estado: PrismaEstadoLista.BORRADOR,
+    },
+    orderBy: { fechaCreacion: "desc" },
+    select: { id: true },
+  });
+
+  if (!borrador) {
+    return null;
+  }
+
+  const [enCarrito, pendientes] = await Promise.all([
+    prisma.detalleLista.count({
+      where: { listaId: borrador.id, compradoFinal: true },
+    }),
+    prisma.detalleLista.count({
+      where: { listaId: borrador.id, compradoFinal: false },
+    }),
+  ]);
+
+  return {
+    listaId: borrador.id,
+    enCarrito,
+    pendientes,
+  };
+}
+
 export async function reemplazarListaBorradorRepo(input: {
   usuarioId: string;
   presupuestoSnapshotCentavos: number;
   totalEstimadoCentavos: number;
   presupuestoExcedido: boolean;
   items: readonly ItemSeleccionado[];
+  conservarComprados?: boolean;
 }): Promise<ListaComprasDetalle> {
   const created = await prisma.$transaction(async (tx) => {
+    let compradosPrevios = new Set<string>();
+
+    if (input.conservarComprados) {
+      const previos = await tx.detalleLista.findMany({
+        where: {
+          compradoFinal: true,
+          lista: {
+            usuarioId: input.usuarioId,
+            estado: PrismaEstadoLista.BORRADOR,
+          },
+        },
+        select: { articuloId: true },
+      });
+      compradosPrevios = new Set(previos.map((p) => p.articuloId));
+    }
+
     await tx.listaCompras.deleteMany({
       where: {
         usuarioId: input.usuarioId,
@@ -128,7 +183,7 @@ export async function reemplazarListaBorradorRepo(input: {
               item.precioUnitarioCentavos,
             ),
             incluidoPorMotor: true,
-            compradoFinal: false,
+            compradoFinal: compradosPrevios.has(item.articuloId),
           })),
         },
       },

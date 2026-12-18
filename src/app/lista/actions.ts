@@ -3,6 +3,7 @@
 import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionResult } from "@/app/alacena/actions";
+import type { ForzarIrDeCompras } from "@/core/engine/irDeCompras";
 import { CACHE_TAGS } from "@/infrastructure/cache/tags";
 import {
   agregarArticuloAListaRepo,
@@ -11,7 +12,10 @@ import {
   toggleCompradoDetalleRepo,
 } from "@/infrastructure/repositories/lista.repo";
 import { getUsuarioActual } from "@/infrastructure/repositories/usuario.repo";
-import { obtenerOGenerarListaBorrador } from "@/infrastructure/services/lista.service";
+import {
+  obtenerOGenerarListaBorrador,
+  resolverIrDeCompras,
+} from "@/infrastructure/services/lista.service";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -25,15 +29,34 @@ function invalidarLista(): void {
   revalidatePath("/lista");
 }
 
-export async function irDeCompras(): Promise<void> {
-  await obtenerOGenerarListaBorrador({ regenerar: false });
+export type IrDeComprasConfirmacion = {
+  accion: "confirmar";
+  enCarrito: number;
+  pendientes: number;
+};
+
+export async function irDeCompras(
+  forzar?: ForzarIrDeCompras,
+): Promise<ActionResult<IrDeComprasConfirmacion>> {
+  const resultado = await resolverIrDeCompras(forzar);
+
+  if (resultado.accion === "confirmar") {
+    return {
+      ok: true,
+      data: resultado,
+    };
+  }
+
   invalidarLista();
   redirect("/lista");
 }
 
 export async function regenerarListaCompras(): Promise<ActionResult> {
   try {
-    await obtenerOGenerarListaBorrador({ regenerar: true });
+    await obtenerOGenerarListaBorrador({
+      regenerar: true,
+      conservarComprados: true,
+    });
     invalidarLista();
     return { ok: true };
   } catch {

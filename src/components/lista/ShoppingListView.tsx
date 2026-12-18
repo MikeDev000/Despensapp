@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useOptimistic, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useState, useTransition } from "react";
 import {
   agregarItemALista,
   finalizarCompra,
@@ -10,8 +9,15 @@ import {
   regenerarListaCompras,
   toggleCompradoItem,
 } from "@/app/lista/actions";
+import { OfflineSafeLink } from "@/components/pwa/OfflineSafeLink";
+import {
+  SyncConflictsAlert,
+  SyncStatusBadge,
+} from "@/components/pwa/SyncStatus";
+import { esErrorDeRed, useOfflineSync } from "@/components/pwa/useOfflineSync";
 import {
   ArrowBackIcon,
+  CheckCircleIcon,
   CheckIcon,
   PlusIcon,
   RefreshIcon,
@@ -25,7 +31,14 @@ import type {
   Prioridad,
 } from "@/core/domain/types";
 import { calcularCostoItemCentavos } from "@/core/engine/generarListaCompras";
+import { aplicarPendientesLista } from "@/core/offline/cola";
+import type { SnapshotLista } from "@/core/offline/types";
 import { formatMXN } from "@/core/money/centavos";
+import {
+  formatearFechaSnapshot,
+  guardarSnapshotLista,
+  leerSnapshotLista,
+} from "@/infrastructure/offline/snapshot.store";
 
 interface ShoppingListViewProps {
   lista: ListaComprasDetalle;
@@ -37,6 +50,18 @@ export function ShoppingListView({
   articulosAlacena,
 }: ShoppingListViewProps) {
   const router = useRouter();
+  const {
+    online,
+    pendientes,
+    estadoSync,
+    conflictos,
+    encolar,
+    descartarConflictos,
+  } = useOfflineSync();
+
+  const [snapshotLocal, setSnapshotLocal] = useState<SnapshotLista | null>(
+    null,
+  );
   const [modoAjustar, setModoAjustar] = useState(false);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const [confirmandoCero, setConfirmandoCero] = useState(false);
@@ -45,8 +70,35 @@ export function ShoppingListView({
   const [isMutating, startMutateTransition] = useTransition();
   const [isFinishing, startFinishTransition] = useTransition();
 
+  useEffect(() => {
+    let cancelado = false;
+
+    if (online) {
+      void guardarSnapshotLista({ lista, articulosAlacena });
+    } else {
+      leerSnapshotLista().then((snap) => {
+        if (!cancelado && snap) {
+          setSnapshotLocal(snap);
+        }
+      });
+    }
+
+    return () => {
+      cancelado = true;
+    };
+  }, [online, lista, articulosAlacena]);
+
+  const listaFuente = !online && snapshotLocal ? snapshotLocal.lista : lista;
+  const articulosFuente =
+    !online && snapshotLocal
+      ? snapshotLocal.articulosAlacena
+      : articulosAlacena;
+
+  const { lista: listaConPendientes, finalizadaPendiente } =
+    aplicarPendientesLista(listaFuente, pendientes);
+
   const [optimisticDetalles, applyOptimisticComprado] = useOptimistic(
-    lista.detalles,
+    listaConPendientes.detalles,
     (
       state: DetalleListaItem[],
       update: { id: string; compradoFinal: boolean },
@@ -66,8 +118,8 @@ export function ShoppingListView({
     0,
   );
 
-  const presupuesto = lista.presupuestoSnapshotCentavos;
-  const estimado = lista.totalEstimadoCentavos;
+  const presupuesto = listaConPendientes.presupuestoSnapshotCentavos;
+  const estimado = listaConPendientes.totalEstimadoCentavos;
   const porcentajeBarra =
     presupuesto > 0
       ? Math.min(100, Math.round((estimado / presupuesto) * 100))
@@ -76,11 +128,10 @@ export function ShoppingListView({
         : 0;
   const diferenciaCentavos = Math.abs(estimado - presupuesto);
 
-  const idsEnLista = new Set(lista.detalles.map((d) => d.articuloId));
-  const disponiblesParaAgregar = articulosAlacena
+  const idsEnLista = new Set(listaConPendientes.detalles.map((d) => d.articuloId));
+  const disponiblesParaAgregar = articulosFuente
     .filter((a) => !idsEnLista.has(a.id))
     .sort((a, b) => {
-      // Primero los agotados (descartados por presupuesto), luego los que tienen stock
       if (a.enStock !== b.enStock) return a.enStock ? 1 : -1;
       if (a.prioridad !== b.prioridad) return a.prioridad - b.prioridad;
       return a.nombre.localeCompare(b.nombre, "es");
@@ -95,23 +146,53 @@ export function ShoppingListView({
     }))
     .filter((g) => g.items.length > 0);
 
+  const ajustarActivo = online && modoAjustar;
+
   function handleToggleComprado(item: DetalleListaItem) {
     setFeedbackError(null);
     const next = !item.compradoFinal;
 
+    if (!online) {
+      void encolar({
+        tipo: "carrito",
+        listaId: listaConPendientes.id,
+        detalleId: item.id,
+        compradoFinal: next,
+      });
+      return;
+    }
+
     startToggleTransition(async () => {
       applyOptimisticComprado({ id: item.id, compradoFinal: next });
-      const res = await toggleCompradoItem(lista.id, item.id, next);
-      if (!res.ok) {
-        setFeedbackError(res.error);
+      try {
+        const res = await toggleCompradoItem(
+          listaConPendientes.id,
+          item.id,
+          next,
+        );
+        if (!res.ok) {
+          setFeedbackError(res.error);
+        }
+      } catch (err) {
+        if (esErrorDeRed(err)) {
+          await encolar({
+            tipo: "carrito",
+            listaId: listaConPendientes.id,
+            detalleId: item.id,
+            compradoFinal: next,
+          });
+        } else {
+          setFeedbackError("No se pudo actualizar el artículo en la lista.");
+        }
       }
     });
   }
 
   function handleQuitar(detalleId: string) {
+    if (!online) return;
     setFeedbackError(null);
     startMutateTransition(async () => {
-      const res = await quitarItemDeLista(lista.id, detalleId);
+      const res = await quitarItemDeLista(listaConPendientes.id, detalleId);
       if (!res.ok) {
         setFeedbackError(res.error);
       }
@@ -119,9 +200,10 @@ export function ShoppingListView({
   }
 
   function handleAgregar(articuloId: string) {
+    if (!online) return;
     setFeedbackError(null);
     startMutateTransition(async () => {
-      const res = await agregarItemALista(lista.id, articuloId);
+      const res = await agregarItemALista(listaConPendientes.id, articuloId);
       if (!res.ok) {
         setFeedbackError(res.error);
       }
@@ -129,6 +211,7 @@ export function ShoppingListView({
   }
 
   function handleRegenerar() {
+    if (!online) return;
     setFeedbackError(null);
     startMutateTransition(async () => {
       const res = await regenerarListaCompras();
@@ -142,13 +225,26 @@ export function ShoppingListView({
     setFeedbackError(null);
     setConfirmandoCero(false);
 
+    if (!online) {
+      void encolar({ tipo: "finalizar", listaId: listaConPendientes.id });
+      return;
+    }
+
     startFinishTransition(async () => {
-      const res = await finalizarCompra(lista.id);
-      if (!res.ok) {
-        setFeedbackError(res.error);
-        return;
+      try {
+        const res = await finalizarCompra(listaConPendientes.id);
+        if (!res.ok) {
+          setFeedbackError(res.error);
+          return;
+        }
+        router.replace(`/lista?finalizada=1&restock=${res.data.restockCount}`);
+      } catch (err) {
+        if (esErrorDeRed(err)) {
+          await encolar({ tipo: "finalizar", listaId: listaConPendientes.id });
+        } else {
+          setFeedbackError("No se pudo finalizar la compra.");
+        }
       }
-      router.replace(`/lista?finalizada=1&restock=${res.data.restockCount}`);
     });
   }
 
@@ -160,40 +256,79 @@ export function ShoppingListView({
     ejecutarFinalizarCompra();
   }
 
+  if (finalizadaPendiente) {
+    return (
+      <div className="min-h-screen w-full max-w-md mx-auto flex flex-col bg-surface border-x border-outline-variant px-4 py-8 justify-center">
+        <div className="border-2 border-ink rounded-sm bg-warning-container text-on-warning-container p-6 text-center shadow-brutal">
+          <CheckCircleIcon className="w-10 h-10 mx-auto mb-3" />
+          <h1 className="font-display text-2xl font-bold mb-1">
+            Compra finalizada · pendiente de sincronizar
+          </h1>
+          <p className="text-[15px] mb-5">
+            En cuanto recuperes conexión se enviarán tus {enCarritoCount}{" "}
+            {enCarritoCount === 1 ? "artículo marcado" : "artículos marcados"} y
+            se cerrará la lista automáticamente.
+          </p>
+          <OfflineSafeLink
+            href="/alacena"
+            className="inline-flex items-center justify-center min-h-12 px-5 py-2.5 bg-primary text-on-primary border-2 border-ink rounded-sm btn-brutal text-[15px] font-semibold"
+          >
+            Volver a Mi Alacena
+          </OfflineSafeLink>
+        </div>
+      </div>
+    );
+  }
+
+  const fechaSnapshot =
+    !online && snapshotLocal
+      ? formatearFechaSnapshot(snapshotLocal.guardadoEn)
+      : "";
+
   return (
     <div className="min-h-screen w-full max-w-md mx-auto flex flex-col bg-surface border-x border-outline-variant">
       {/* Contextual Header */}
       <header className="sticky top-0 z-20 bg-surface border-b-2 border-ink px-4 pt-4 pb-3">
         <div className="flex items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2">
-            <Link
+          <div className="flex items-center gap-2 min-w-0">
+            <OfflineSafeLink
               href="/alacena"
               aria-label="Volver a Mi Alacena"
-              className="inline-flex items-center justify-center w-11 h-11 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm btn-brutal hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-ink"
+              className="inline-flex items-center justify-center w-11 h-11 shrink-0 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm btn-brutal hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-ink"
             >
               <ArrowBackIcon className="w-5 h-5" />
-            </Link>
-            <div>
-              <h1 className="font-display text-2xl leading-7 font-bold tracking-tight text-on-surface">
-                Lista de Compras
-              </h1>
+            </OfflineSafeLink>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="font-display text-2xl leading-7 font-bold tracking-tight text-on-surface">
+                  Lista de Compras
+                </h1>
+                <SyncStatusBadge
+                  pendientesCount={pendientes.length}
+                  estadoSync={estadoSync}
+                />
+              </div>
               <p className="text-[13px] leading-[18px] text-on-surface-variant">
-                Ordenada por prioridad de hogar
+                {fechaSnapshot
+                  ? `Datos guardados el ${fechaSnapshot}`
+                  : "Ordenada por prioridad de hogar"}
               </p>
             </div>
           </div>
 
           <button
             type="button"
-            aria-pressed={modoAjustar}
+            disabled={!online}
+            title={!online ? "Requiere conexión" : undefined}
+            aria-pressed={ajustarActivo}
             onClick={() => setModoAjustar((prev) => !prev)}
-            className={`min-h-11 px-3 py-2 border-2 border-ink rounded-sm btn-brutal font-mono text-xs font-semibold focus-visible:outline-2 focus-visible:outline-ink ${
-              modoAjustar
+            className={`shrink-0 min-h-11 px-3 py-2 border-2 border-ink rounded-sm btn-brutal font-mono text-xs font-semibold focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-50 ${
+              ajustarActivo
                 ? "bg-ink text-surface"
                 : "bg-surface-container-lowest text-on-surface"
             }`}
           >
-            {modoAjustar ? "Listo" : "Ajustar"}
+            {ajustarActivo ? "Listo" : "Ajustar"}
           </button>
         </div>
 
@@ -225,14 +360,16 @@ export function ShoppingListView({
           <div className="w-full h-3 bg-surface-container border border-ink rounded-xs overflow-hidden mb-2">
             <div
               className={`h-full transition-all duration-100 ${
-                lista.presupuestoExcedido ? "bg-error" : "bg-primary"
+                listaConPendientes.presupuestoExcedido
+                  ? "bg-error"
+                  : "bg-primary"
               }`}
               style={{ width: `${porcentajeBarra}%` }}
             />
           </div>
 
           {/* Budget Status */}
-          {lista.presupuestoExcedido ? (
+          {listaConPendientes.presupuestoExcedido ? (
             <div
               role="status"
               className="flex items-start gap-2 px-2.5 py-2 bg-error-container text-on-error-container border border-ink rounded-xs"
@@ -259,6 +396,11 @@ export function ShoppingListView({
 
       {/* Main Shopping Checklist */}
       <main className="flex-1 px-4 py-4 pb-32">
+        <SyncConflictsAlert
+          conflictos={conflictos}
+          onDescartarConflictos={descartarConflictos}
+        />
+
         {feedbackError ? (
           <p
             role="alert"
@@ -268,7 +410,7 @@ export function ShoppingListView({
           </p>
         ) : null}
 
-        {modoAjustar ? (
+        {ajustarActivo ? (
           <div className="mb-4 p-3 bg-surface-container-low border-2 border-ink rounded-sm flex items-center justify-between gap-2">
             <span className="text-[13px] text-on-surface-variant">
               Quita o agrega artículos, o vuelve a calcular desde la alacena.
@@ -298,7 +440,10 @@ export function ShoppingListView({
         ) : (
           <div className="flex flex-col gap-6">
             {grupos.map((grupo) => (
-              <section key={grupo.prioridad} aria-label={`Prioridad ${grupo.prioridad}`}>
+              <section
+                key={grupo.prioridad}
+                aria-label={`Prioridad ${grupo.prioridad}`}
+              >
                 <div className="flex items-center justify-between border-b-2 border-ink pb-1.5 mb-2">
                   <div className="flex items-center gap-2">
                     <PriorityBadge prioridad={grupo.prioridad} conTexto />
@@ -319,10 +464,12 @@ export function ShoppingListView({
                       <li
                         key={item.id}
                         className={`bg-surface-container-lowest border-2 border-ink rounded-sm px-3 py-2.5 flex items-center justify-between gap-3 ${
-                          item.compradoFinal && !modoAjustar ? "opacity-65" : ""
+                          item.compradoFinal && !ajustarActivo
+                            ? "opacity-65"
+                            : ""
                         }`}
                       >
-                        {modoAjustar ? (
+                        {ajustarActivo ? (
                           <>
                             <div className="min-w-0 flex-1">
                               <p className="text-[15px] font-semibold text-on-surface truncate">
@@ -394,7 +541,7 @@ export function ShoppingListView({
         )}
 
         {/* Artículos disponibles para agregar en modo Ajustar */}
-        {modoAjustar && disponiblesParaAgregar.length > 0 ? (
+        {ajustarActivo && disponiblesParaAgregar.length > 0 ? (
           <section
             aria-label="Agregar artículos a la lista"
             className="mt-6 pt-4 border-t-2 border-ink"
@@ -460,7 +607,11 @@ export function ShoppingListView({
           onClick={handleClickFinalizar}
           className="w-full inline-flex items-center justify-center min-h-12 px-5 py-3 bg-primary text-on-primary border-2 border-ink rounded-sm btn-brutal text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-70"
         >
-          {isFinishing ? "Finalizando compra..." : "Finalizar compra"}
+          {isFinishing
+            ? "Finalizando compra..."
+            : online
+              ? "Finalizar compra"
+              : "Finalizar compra (sin conexión)"}
         </button>
       </footer>
 

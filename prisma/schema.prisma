@@ -10,6 +10,7 @@ datasource db {
 enum OrigenPrecio {
   MANUAL
   PROFECO
+  /// @deprecated Descartado en Fase 1.5; se conserva en BD para evitar migración innecesaria.
   TICKET
 }
 

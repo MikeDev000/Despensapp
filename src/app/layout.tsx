@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Afacad_Flux, Instrument_Sans, Spline_Sans_Mono } from "next/font/google";
+import { OfflineBanner } from "@/components/pwa/OfflineBanner";
+import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import "./globals.css";
 
 const afacadFlux = Afacad_Flux({
@@ -46,6 +48,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-surface text-on-surface font-sans">
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <ServiceWorkerRegister />
+        <OfflineBanner />
         {children}
       </body>
     </html>

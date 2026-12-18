@@ -59,3 +59,19 @@ npm run lint          # ESLint + aislamiento de src/core/
 npx prisma validate   # Validación del esquema Prisma
 npm run build         # Build de producción
 ```
+
+## Uso sin conexión (PWA Offline)
+
+El Service Worker (`public/sw.js`) se registra automáticamente en producción (`npm run build && npm run start`).
+
+- **Qué funciona sin conexión:**
+  - Abrir `/alacena` y `/lista` con los últimos datos descargados (guardados en IndexedDB).
+  - Marcar o desmarcar `Hay` / `Se acabó` en la alacena.
+  - Marcar o desmarcar artículos en el carrito de la lista de compras.
+  - Pulsar **Finalizar compra** (se encola al final y se ejecuta al reconectar).
+- **Qué requiere conexión:**
+  - Generar o regenerar la lista (`Ir de compras`, `Ajustar`, `Agregar` / `Quitar`), dar de alta/editar/eliminar artículos y cambiar el presupuesto. Esos botones se deshabilitan automáticamente sin red.
+- **Sincronización automática:**
+  - Los toques offline se guardan y compactan en IndexedDB. Al recuperar conexión (o volver a abrir la app con red), se envían en orden al servidor y la vista se refresca sola.
+- **Actualizar versión del Service Worker:**
+  - Cuando exista una nueva versión desplegada, aparecerá un aviso **Nueva versión disponible** con el botón **Actualizar**. Para forzar limpieza manual en desarrollo/pruebas: DevTools → *Application* → *Service Workers* → *Unregister* y recargar.

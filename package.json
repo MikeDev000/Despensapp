@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "verify": "npx prisma validate && npm test && npx tsc --noEmit && npm run lint && npm run build"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

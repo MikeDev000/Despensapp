@@ -1,7 +1,7 @@
 import { cacheTag } from "next/cache";
-import Link from "next/link";
 import { Suspense } from "react";
 import { ShoppingListView } from "@/components/lista/ShoppingListView";
+import { OfflineSafeLink } from "@/components/pwa/OfflineSafeLink";
 import { ArrowBackIcon, CheckCircleIcon } from "@/components/ui/Icons";
 import { CACHE_TAGS } from "@/infrastructure/cache/tags";
 import { listarArticulosActivos } from "@/infrastructure/repositories/articulo.repo";
@@ -56,12 +56,12 @@ async function ListaContent({
                 ? `${restockCount} ${restockCount === 1 ? "artículo regresó" : "artículos regresaron"} a tu alacena.`
                 : "La lista se cerró sin artículos marcados en carrito."}
             </p>
-            <Link
+            <OfflineSafeLink
               href="/alacena"
               className="inline-flex items-center justify-center min-h-12 px-5 py-2.5 bg-primary text-on-primary border-2 border-ink rounded-sm btn-brutal text-[15px] font-semibold"
             >
               Volver a Mi Alacena
-            </Link>
+            </OfflineSafeLink>
           </div>
         </div>
       );
@@ -71,13 +71,13 @@ async function ListaContent({
       <div className="min-h-screen w-full max-w-md mx-auto flex flex-col bg-surface border-x border-outline-variant">
         <header className="sticky top-0 z-20 bg-surface border-b-2 border-ink px-4 pt-4 pb-3">
           <div className="flex items-center gap-2">
-            <Link
+            <OfflineSafeLink
               href="/alacena"
               aria-label="Volver a Mi Alacena"
               className="inline-flex items-center justify-center w-11 h-11 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm btn-brutal hover:bg-surface-container-low"
             >
               <ArrowBackIcon className="w-5 h-5" />
-            </Link>
+            </OfflineSafeLink>
             <div>
               <h1 className="font-display text-2xl leading-7 font-bold tracking-tight text-on-surface">
                 Lista de Compras
@@ -98,12 +98,12 @@ async function ListaContent({
               Ve a tu alacena, marca lo que se acabó y pulsa &ldquo;Ir de
               compras&rdquo; para generar tu lista optimizada.
             </p>
-            <Link
+            <OfflineSafeLink
               href="/alacena"
               className="inline-flex items-center justify-center min-h-12 px-5 py-2.5 bg-primary text-on-primary border-2 border-ink rounded-sm btn-brutal text-[15px] font-semibold"
             >
               Ir a Mi Alacena
-            </Link>
+            </OfflineSafeLink>
           </div>
         </main>
       </div>
