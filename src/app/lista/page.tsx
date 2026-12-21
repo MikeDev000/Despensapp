@@ -60,7 +60,7 @@ async function ListaContent({
               href="/alacena"
               className="inline-flex items-center justify-center min-h-12 px-5 py-2.5 bg-primary text-on-primary border-2 border-ink rounded-sm btn-brutal text-[15px] font-semibold"
             >
-              Volver a Mi Alacena
+              Volver a Mi Despensa
             </OfflineSafeLink>
           </div>
         </div>
@@ -73,7 +73,7 @@ async function ListaContent({
           <div className="flex items-center gap-2">
             <OfflineSafeLink
               href="/alacena"
-              aria-label="Volver a Mi Alacena"
+              aria-label="Volver a Mi Despensa"
               className="inline-flex items-center justify-center w-11 h-11 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm btn-brutal hover:bg-surface-container-low"
             >
               <ArrowBackIcon className="w-5 h-5" />
@@ -102,7 +102,7 @@ async function ListaContent({
               href="/alacena"
               className="inline-flex items-center justify-center min-h-12 px-5 py-2.5 bg-primary text-on-primary border-2 border-ink rounded-sm btn-brutal text-[15px] font-semibold"
             >
-              Ir a Mi Alacena
+              Ir a Mi Despensa
             </OfflineSafeLink>
           </div>
         </main>

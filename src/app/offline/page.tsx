@@ -9,7 +9,7 @@ export default function OfflinePage() {
           Sin conexión
         </h1>
         <p className="text-[14px] text-on-surface-variant mb-5">
-          Esta vista no está guardada en el dispositivo. Abre Mi Alacena o tu
+          Esta vista no está guardada en el dispositivo. Abre Mi Despensa o tu
           Lista de Compras para trabajar con los últimos datos descargados.
         </p>
         <div className="flex flex-col gap-2">
@@ -17,7 +17,7 @@ export default function OfflinePage() {
             href="/alacena"
             className="inline-flex items-center justify-center min-h-12 px-5 py-2.5 bg-primary text-on-primary border-2 border-ink rounded-sm btn-brutal text-[15px] font-semibold"
           >
-            Ir a Mi Alacena
+            Ir a Mi Despensa
           </a>
           <a
             href="/lista"
