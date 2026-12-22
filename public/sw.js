@@ -7,6 +7,7 @@ const PRECACHE_URLS = [
   "/lista",
   "/offline",
   "/manifest.webmanifest",
+  "/icono.svg",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/icon-maskable-512.png",
@@ -56,7 +57,7 @@ function isStaticAsset(pathname) {
     pathname.startsWith("/_next/static/") ||
     pathname.startsWith("/icons/") ||
     pathname === "/manifest.webmanifest" ||
-    pathname === "/favicon.ico"
+    pathname === "/icono.svg"
   );
 }
 

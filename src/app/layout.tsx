@@ -26,9 +26,19 @@ const splineSansMono = Spline_Sans_Mono({
 });
 
 export const metadata: Metadata = {
+  applicationName: "Mi Despensa",
   title: "Mi Despensa",
-  description:
-    "Controla tu alacena y planifica tus compras.",
+  description: "Controla tu alacena y planifica tus compras.",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Mi Despensa",
+  },
+  icons: {
+    icon: [{ url: "/icono.svg", type: "image/svg+xml" }],
+    shortcut: ["/icono.svg"],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export const viewport: Viewport = {
