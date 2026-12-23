@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { toggleEnStock } from "@/app/alacena/actions";
+import { type ActionErrorCode, toggleEnStock } from "@/app/alacena/actions";
 import { finalizarCompra, toggleCompradoItem } from "@/app/lista/actions";
 import { useConexion } from "@/components/pwa/useConexion";
 import type { OperacionPendiente } from "@/core/offline/types";
@@ -14,7 +14,7 @@ import {
   listarOperacionesPendientes,
 } from "@/infrastructure/offline/cola.store";
 
-export type EstadoSync = "idle" | "syncing" | "synced";
+export type EstadoSync = "idle" | "syncing" | "synced" | "auth_required";
 
 export function esErrorDeRed(error: unknown): boolean {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -45,7 +45,7 @@ type NuevaOperacion =
     }
   | { tipo: "finalizar"; listaId: string };
 
-export function useOfflineSync() {
+export function useOfflineSync(usuarioId: string) {
   const online = useConexion();
   const router = useRouter();
 
@@ -57,10 +57,10 @@ export function useOfflineSync() {
   const ownerIdRef = useRef<string | null>(null);
 
   const sincronizarCola = useCallback(async () => {
-    if (syncingRef.current) return;
+    if (syncingRef.current || !usuarioId) return;
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
 
-    const colaInicial = await listarOperacionesPendientes();
+    const colaInicial = await listarOperacionesPendientes(usuarioId);
     setPendientes(colaInicial);
     if (colaInicial.length === 0) return;
 
@@ -76,6 +76,7 @@ export function useOfflineSync() {
     setEstadoSync("syncing");
 
     let huboCambios = false;
+    let sesionExpirada = false;
     const nuevosConflictos: string[] = [];
 
     try {
@@ -85,7 +86,11 @@ export function useOfflineSync() {
         }
 
         try {
-          let result: { ok: boolean; error?: string };
+          let result: {
+            ok: boolean;
+            error?: string;
+            code?: ActionErrorCode;
+          };
 
           if (op.tipo === "stock") {
             result = await toggleEnStock(op.articuloId, op.enStock);
@@ -99,6 +104,12 @@ export function useOfflineSync() {
             result = await finalizarCompra(op.listaId);
           }
 
+          if (!result.ok && result.code === "UNAUTHORIZED") {
+            // Conservamos intacta la cola para sincronizar tras volver a iniciar sesión
+            sesionExpirada = true;
+            break;
+          }
+
           if (result.ok) {
             huboCambios = true;
           } else {
@@ -107,14 +118,14 @@ export function useOfflineSync() {
             );
           }
 
-          const restantes = await eliminarOperacionPendiente(op.id);
+          const restantes = await eliminarOperacionPendiente(op.id, usuarioId);
           setPendientes(restantes);
         } catch (err) {
           if (esErrorDeRed(err)) {
             break;
           }
           nuevosConflictos.push("Un cambio pendiente no se pudo aplicar.");
-          const restantes = await eliminarOperacionPendiente(op.id);
+          const restantes = await eliminarOperacionPendiente(op.id, usuarioId);
           setPendientes(restantes);
         }
       }
@@ -123,7 +134,9 @@ export function useOfflineSync() {
         setConflictos((prev) => [...prev, ...nuevosConflictos]);
       }
 
-      if (huboCambios) {
+      if (sesionExpirada) {
+        setEstadoSync("auth_required");
+      } else if (huboCambios) {
         setEstadoSync("synced");
         router.refresh();
       } else {
@@ -133,12 +146,12 @@ export function useOfflineSync() {
       syncingRef.current = false;
       await liberarLockSync(ownerId);
     }
-  }, [router]);
+  }, [router, usuarioId]);
 
   useEffect(() => {
     let cancelado = false;
 
-    listarOperacionesPendientes().then((ops) => {
+    listarOperacionesPendientes(usuarioId).then((ops) => {
       if (cancelado) return;
       setPendientes(ops);
       if (ops.length > 0 && navigator.onLine) {
@@ -166,13 +179,16 @@ export function useOfflineSync() {
       window.removeEventListener("online", handleReconnect);
       document.removeEventListener("visibilitychange", handleVisibility);
     };
-  }, [sincronizarCola]);
+  }, [sincronizarCola, usuarioId]);
 
-  const encolar = useCallback(async (op: NuevaOperacion) => {
-    const actualizadas = await encolarOperacion(op);
-    setPendientes(actualizadas);
-    setEstadoSync("idle");
-  }, []);
+  const encolar = useCallback(
+    async (op: NuevaOperacion) => {
+      const actualizadas = await encolarOperacion({ ...op, usuarioId });
+      setPendientes(actualizadas);
+      setEstadoSync("idle");
+    },
+    [usuarioId],
+  );
 
   const descartarConflictos = useCallback(() => {
     setConflictos([]);

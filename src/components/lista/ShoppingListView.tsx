@@ -41,11 +41,15 @@ import {
 } from "@/infrastructure/offline/snapshot.store";
 
 interface ShoppingListViewProps {
+  usuarioId: string;
+  nombreCasa: string | null;
   lista: ListaComprasDetalle;
   articulosAlacena: Articulo[];
 }
 
 export function ShoppingListView({
+  usuarioId,
+  nombreCasa,
   lista,
   articulosAlacena,
 }: ShoppingListViewProps) {
@@ -57,7 +61,7 @@ export function ShoppingListView({
     conflictos,
     encolar,
     descartarConflictos,
-  } = useOfflineSync();
+  } = useOfflineSync(usuarioId);
 
   const [snapshotLocal, setSnapshotLocal] = useState<SnapshotLista | null>(
     null,
@@ -74,9 +78,9 @@ export function ShoppingListView({
     let cancelado = false;
 
     if (online) {
-      void guardarSnapshotLista({ lista, articulosAlacena });
+      void guardarSnapshotLista({ usuarioId, lista, articulosAlacena });
     } else {
-      leerSnapshotLista().then((snap) => {
+      leerSnapshotLista(usuarioId).then((snap) => {
         if (!cancelado && snap) {
           setSnapshotLocal(snap);
         }
@@ -86,7 +90,7 @@ export function ShoppingListView({
     return () => {
       cancelado = true;
     };
-  }, [online, lista, articulosAlacena]);
+  }, [online, usuarioId, lista, articulosAlacena]);
 
   const listaFuente = !online && snapshotLocal ? snapshotLocal.lista : lista;
   const articulosFuente =
@@ -95,7 +99,7 @@ export function ShoppingListView({
       : articulosAlacena;
 
   const { lista: listaConPendientes, finalizadaPendiente } =
-    aplicarPendientesLista(listaFuente, pendientes);
+    aplicarPendientesLista(listaFuente, pendientes, usuarioId);
 
   const [optimisticDetalles, applyOptimisticComprado] = useOptimistic(
     listaConPendientes.detalles,
@@ -308,10 +312,10 @@ export function ShoppingListView({
                   estadoSync={estadoSync}
                 />
               </div>
-              <p className="text-[13px] leading-[18px] text-on-surface-variant">
+              <p className="text-[13px] leading-[18px] text-on-surface-variant truncate">
                 {fechaSnapshot
                   ? `Datos guardados el ${fechaSnapshot}`
-                  : "Ordenada por prioridad de hogar"}
+                  : (nombreCasa ?? "Ordenada por prioridad de hogar")}
               </p>
             </div>
           </div>

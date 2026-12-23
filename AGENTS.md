@@ -49,8 +49,8 @@ Opera según el modo indicado en el turno (o infiere el más seguro si no se esp
 - **Honestidad técnica:** Nunca inventes rutas, comandos, resultados de tests ni versiones no verificadas. Si falta información o hay ambigüedad, haz preguntas breves y concretas.
 - **Formato de respuesta:** Sé directo, claro y conciso. Resume cambios clave, riesgos o siguientes pasos sin inflar texto.
 
-## Contexto de Base de Datos Local (PostgreSQL + Prisma)
-- **Motor y versión:** PostgreSQL 19 local en Windows 10, base de datos `mi_despensa` en `localhost:5432`.
+## Contexto de Base de Datos (PostgreSQL en Neon + Prisma)
+- **Motor y entorno:** PostgreSQL en **Neon** (`neondb`) para desarrollo/producción (compatible también con PostgreSQL 19 local). Prohibido ejecutar `neon init --branch production`, `neon deploy` o sobrescribir `.env` sin aprobación explícita.
 - **Credenciales:** Leer exclusivamente desde `.env` (`DATABASE_URL` y `DIRECT_URL`). Nunca imprimir, hardcodear ni commitear contraseñas o cadenas de conexión.
 - **Fuente de verdad del esquema:** `prisma/schema.prisma`. No crear, alterar ni borrar tablas manualmente vía `psql` o SQL directo; todo cambio estructural debe hacerse en `schema.prisma` seguido de `npx prisma validate` y `npx prisma migrate dev --name <descripcion_corta>`.
 - **Cliente único:** Nunca instanciar `new PrismaClient()` dentro de rutas, componentes o lógica de dominio. Importar siempre el singleton desde `src/infrastructure/db/prisma.ts`.

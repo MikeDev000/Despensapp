@@ -4,14 +4,14 @@ import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ActionResult } from "@/app/alacena/actions";
 import type { ForzarIrDeCompras } from "@/core/engine/irDeCompras";
-import { CACHE_TAGS } from "@/infrastructure/cache/tags";
+import { requireSesionAction } from "@/infrastructure/auth/session";
+import { cacheTags } from "@/infrastructure/cache/tags";
 import {
   agregarArticuloAListaRepo,
   finalizarListaTransaccionalRepo,
   quitarDetalleDeListaRepo,
   toggleCompradoDetalleRepo,
 } from "@/infrastructure/repositories/lista.repo";
-import { getUsuarioActual } from "@/infrastructure/repositories/usuario.repo";
 import {
   obtenerOGenerarListaBorrador,
   resolverIrDeCompras,
@@ -24,8 +24,8 @@ function esUuidValido(value: unknown): value is string {
   return typeof value === "string" && UUID_REGEX.test(value);
 }
 
-function invalidarLista(): void {
-  updateTag(CACHE_TAGS.lista);
+function invalidarListaUsuario(usuarioId: string): void {
+  updateTag(cacheTags.lista(usuarioId));
   revalidatePath("/lista");
 }
 
@@ -38,7 +38,12 @@ export type IrDeComprasConfirmacion = {
 export async function irDeCompras(
   forzar?: ForzarIrDeCompras,
 ): Promise<ActionResult<IrDeComprasConfirmacion>> {
-  const resultado = await resolverIrDeCompras(forzar);
+  const authRes = await requireSesionAction();
+  if (!authRes.ok) {
+    redirect("/login?next=%2Flista");
+  }
+
+  const resultado = await resolverIrDeCompras(authRes.usuario.id, forzar);
 
   if (resultado.accion === "confirmar") {
     return {
@@ -47,20 +52,27 @@ export async function irDeCompras(
     };
   }
 
-  invalidarLista();
+  invalidarListaUsuario(authRes.usuario.id);
   redirect("/lista");
 }
 
 export async function regenerarListaCompras(): Promise<ActionResult> {
+  const authRes = await requireSesionAction();
+  if (!authRes.ok) return authRes;
+
   try {
-    await obtenerOGenerarListaBorrador({
+    await obtenerOGenerarListaBorrador(authRes.usuario.id, {
       regenerar: true,
       conservarComprados: true,
     });
-    invalidarLista();
+    invalidarListaUsuario(authRes.usuario.id);
     return { ok: true };
   } catch {
-    return { ok: false, error: "No se pudo regenerar la lista de compras." };
+    return {
+      ok: false,
+      error: "No se pudo regenerar la lista de compras.",
+      code: "ERROR",
+    };
   }
 }
 
@@ -69,31 +81,41 @@ export async function toggleCompradoItem(
   detalleId: string,
   compradoFinal: boolean,
 ): Promise<ActionResult> {
+  const authRes = await requireSesionAction();
+  if (!authRes.ok) return authRes;
+
   if (
     !esUuidValido(listaId) ||
     !esUuidValido(detalleId) ||
     typeof compradoFinal !== "boolean"
   ) {
-    return { ok: false, error: "Datos inválidos." };
+    return { ok: false, error: "Datos inválidos.", code: "VALIDATION" };
   }
 
   try {
-    const usuario = await getUsuarioActual();
     const ok = await toggleCompradoDetalleRepo(
       listaId,
       detalleId,
-      usuario.id,
+      authRes.usuario.id,
       compradoFinal,
     );
 
     if (!ok) {
-      return { ok: false, error: "No se pudo actualizar el artículo en la lista." };
+      return {
+        ok: false,
+        error: "No se pudo actualizar el artículo en la lista.",
+        code: "NOT_FOUND",
+      };
     }
 
-    invalidarLista();
+    invalidarListaUsuario(authRes.usuario.id);
     return { ok: true };
   } catch {
-    return { ok: false, error: "No se pudo actualizar el artículo en la lista." };
+    return {
+      ok: false,
+      error: "No se pudo actualizar el artículo en la lista.",
+      code: "ERROR",
+    };
   }
 }
 
@@ -101,21 +123,35 @@ export async function quitarItemDeLista(
   listaId: string,
   detalleId: string,
 ): Promise<ActionResult> {
+  const authRes = await requireSesionAction();
+  if (!authRes.ok) return authRes;
+
   if (!esUuidValido(listaId) || !esUuidValido(detalleId)) {
-    return { ok: false, error: "Datos inválidos." };
+    return { ok: false, error: "Datos inválidos.", code: "VALIDATION" };
   }
 
   try {
-    const usuario = await getUsuarioActual();
-    const ok = await quitarDetalleDeListaRepo(listaId, detalleId, usuario.id);
+    const ok = await quitarDetalleDeListaRepo(
+      listaId,
+      detalleId,
+      authRes.usuario.id,
+    );
     if (!ok) {
-      return { ok: false, error: "No se pudo quitar el artículo de la lista." };
+      return {
+        ok: false,
+        error: "No se pudo quitar el artículo de la lista.",
+        code: "NOT_FOUND",
+      };
     }
 
-    invalidarLista();
+    invalidarListaUsuario(authRes.usuario.id);
     return { ok: true };
   } catch {
-    return { ok: false, error: "No se pudo quitar el artículo de la lista." };
+    return {
+      ok: false,
+      error: "No se pudo quitar el artículo de la lista.",
+      code: "ERROR",
+    };
   }
 }
 
@@ -123,44 +159,75 @@ export async function agregarItemALista(
   listaId: string,
   articuloId: string,
 ): Promise<ActionResult> {
+  const authRes = await requireSesionAction();
+  if (!authRes.ok) return authRes;
+
   if (!esUuidValido(listaId) || !esUuidValido(articuloId)) {
-    return { ok: false, error: "Datos inválidos." };
+    return { ok: false, error: "Datos inválidos.", code: "VALIDATION" };
   }
 
   try {
-    const usuario = await getUsuarioActual();
-    const ok = await agregarArticuloAListaRepo(listaId, articuloId, usuario.id);
+    const ok = await agregarArticuloAListaRepo(
+      listaId,
+      articuloId,
+      authRes.usuario.id,
+    );
     if (!ok) {
-      return { ok: false, error: "No se pudo agregar el artículo a la lista." };
+      return {
+        ok: false,
+        error: "No se pudo agregar el artículo a la lista.",
+        code: "NOT_FOUND",
+      };
     }
 
-    invalidarLista();
+    invalidarListaUsuario(authRes.usuario.id);
     return { ok: true };
   } catch {
-    return { ok: false, error: "No se pudo agregar el artículo a la lista." };
+    return {
+      ok: false,
+      error: "No se pudo agregar el artículo a la lista.",
+      code: "ERROR",
+    };
   }
 }
 
 export async function finalizarCompra(
   listaId: string,
 ): Promise<ActionResult<{ restockCount: number }>> {
+  const authRes = await requireSesionAction();
+  if (!authRes.ok) return authRes;
+
   if (!esUuidValido(listaId)) {
-    return { ok: false, error: "Identificador de lista inválido." };
+    return {
+      ok: false,
+      error: "Identificador de lista inválido.",
+      code: "VALIDATION",
+    };
   }
 
   try {
-    const usuario = await getUsuarioActual();
-    const result = await finalizarListaTransaccionalRepo(listaId, usuario.id);
+    const result = await finalizarListaTransaccionalRepo(
+      listaId,
+      authRes.usuario.id,
+    );
     if (!result.finalizada) {
-      return { ok: false, error: "No se encontró la lista de compras." };
+      return {
+        ok: false,
+        error: "No se encontró la lista de compras.",
+        code: "NOT_FOUND",
+      };
     }
 
-    updateTag(CACHE_TAGS.lista);
-    updateTag(CACHE_TAGS.alacena);
+    updateTag(cacheTags.lista(authRes.usuario.id));
+    updateTag(cacheTags.alacena(authRes.usuario.id));
     revalidatePath("/lista");
     revalidatePath("/alacena");
     return { ok: true, data: { restockCount: result.restockCount } };
   } catch {
-    return { ok: false, error: "No se pudo finalizar la compra." };
+    return {
+      ok: false,
+      error: "No se pudo finalizar la compra.",
+      code: "ERROR",
+    };
   }
 }

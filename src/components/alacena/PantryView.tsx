@@ -6,6 +6,7 @@ import { irDeCompras } from "@/app/lista/actions";
 import { BudgetDialog } from "@/components/alacena/BudgetDialog";
 import { ContinuarListaDialog } from "@/components/alacena/ContinuarListaDialog";
 import { ItemFormDialog } from "@/components/alacena/ItemFormDialog";
+import { AccountMenu, type CuentaVista } from "@/components/auth/AccountMenu";
 import {
   SyncConflictsAlert,
   SyncStatusBadge,
@@ -29,12 +30,14 @@ import {
 export type FiltroAlacena = "out" | "all" | "in";
 
 interface PantryViewProps {
+  cuenta: CuentaVista;
   articulos: Articulo[];
   presupuestoLimiteCentavos: number;
   filtroInicial: FiltroAlacena;
 }
 
 export function PantryView({
+  cuenta,
   articulos,
   presupuestoLimiteCentavos,
   filtroInicial,
@@ -46,7 +49,7 @@ export function PantryView({
     conflictos,
     encolar,
     descartarConflictos,
-  } = useOfflineSync();
+  } = useOfflineSync(cuenta.id);
 
   const [snapshotLocal, setSnapshotLocal] = useState<SnapshotAlacena | null>(
     null,
@@ -69,9 +72,13 @@ export function PantryView({
     let cancelado = false;
 
     if (online) {
-      void guardarSnapshotAlacena({ articulos, presupuestoLimiteCentavos });
+      void guardarSnapshotAlacena({
+        usuarioId: cuenta.id,
+        articulos,
+        presupuestoLimiteCentavos,
+      });
     } else {
-      leerSnapshotAlacena().then((snap) => {
+      leerSnapshotAlacena(cuenta.id).then((snap) => {
         if (!cancelado && snap) {
           setSnapshotLocal(snap);
         }
@@ -81,7 +88,7 @@ export function PantryView({
     return () => {
       cancelado = true;
     };
-  }, [online, articulos, presupuestoLimiteCentavos]);
+  }, [online, cuenta.id, articulos, presupuestoLimiteCentavos]);
 
   const articulosFuente =
     !online && snapshotLocal ? snapshotLocal.articulos : articulos;
@@ -93,6 +100,7 @@ export function PantryView({
   const articulosConPendientes = aplicarPendientesAlacena(
     articulosFuente,
     pendientes,
+    cuenta.id,
   );
 
   const [optimisticArticulos, applyOptimisticStock] = useOptimistic(
@@ -188,21 +196,26 @@ export function PantryView({
                 estadoSync={estadoSync}
               />
             </div>
-            <p className="text-[13px] leading-[18px] text-on-surface-variant">
+            <p className="text-[13px] leading-[18px] text-on-surface-variant truncate">
               {fechaSnapshot
                 ? `Datos guardados el ${fechaSnapshot}`
-                : "Control de inventario del hogar"}
+                : (cuenta.nombreCasa ?? "Control de inventario del hogar")}
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <ThemeToggle />
+            <AccountMenu
+              cuenta={cuenta}
+              online={online}
+              pendientesCount={pendientes.length}
+            />
             <button
               type="button"
               disabled={!online}
               title={!online ? "Requiere conexión" : "Agregar artículo"}
               onClick={() => setModalArticulo(null)}
-              className="inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 py-2 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm btn-brutal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1 min-h-11 px-3 py-2 bg-surface-container-lowest text-on-surface border-2 border-ink rounded-sm btn-brutal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50"
             >
               <PlusIcon className="w-4 h-4" />
               <span className="text-[15px] font-semibold">Artículo</span>
@@ -304,7 +317,27 @@ export function PantryView({
           </p>
         ) : null}
 
-        {visibles.length === 0 ? (
+        {countAll === 0 ? (
+          <div className="border-2 border-ink rounded-sm bg-surface-container-low p-6 text-center mt-2">
+            <p className="text-base font-semibold text-on-surface mb-1">
+              Tu despensa está vacía
+            </p>
+            <p className="text-[13px] text-on-surface-variant mb-4">
+              Agrega los artículos habituales de tu casa para empezar a llevar el
+              control de tu alacena.
+            </p>
+            {online ? (
+              <button
+                type="button"
+                onClick={() => setModalArticulo(null)}
+                className="inline-flex items-center justify-center gap-1.5 min-h-11 px-4 py-2 bg-primary text-on-primary border-2 border-ink rounded-sm btn-brutal text-[14px] font-semibold"
+              >
+                <PlusIcon className="w-4 h-4" />
+                Agregar primer artículo
+              </button>
+            ) : null}
+          </div>
+        ) : visibles.length === 0 ? (
           <div className="border-2 border-ink rounded-sm bg-surface-container-low p-6 text-center mt-2">
             <p className="text-base font-semibold text-on-surface mb-1">
               Sin artículos en esta vista

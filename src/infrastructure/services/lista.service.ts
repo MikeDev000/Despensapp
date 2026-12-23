@@ -1,39 +1,98 @@
-import type { ListaComprasDetalle } from "@/core/domain/types";
+import "server-only";
+import { cacheTag } from "next/cache";
+import { redirect } from "next/navigation";
+import type { Articulo, ListaComprasDetalle } from "@/core/domain/types";
 import { generarListaCompras } from "@/core/engine/generarListaCompras";
 import {
   decidirAccionIrDeCompras,
   type ForzarIrDeCompras,
 } from "@/core/engine/irDeCompras";
+import {
+  requireSesion,
+  type SesionUsuario,
+} from "@/infrastructure/auth/session";
+import { cacheTags } from "@/infrastructure/cache/tags";
 import { listarArticulosActivos } from "@/infrastructure/repositories/articulo.repo";
 import {
   contarCompradosEnBorradorRepo,
   obtenerListaBorradorRepo,
   reemplazarListaBorradorRepo,
 } from "@/infrastructure/repositories/lista.repo";
-import { getUsuarioActual } from "@/infrastructure/repositories/usuario.repo";
+import { obtenerUsuarioPorId } from "@/infrastructure/repositories/usuario.repo";
 
-export async function obtenerOGenerarListaBorrador(options?: {
-  regenerar?: boolean;
-  conservarComprados?: boolean;
-}): Promise<ListaComprasDetalle> {
-  const usuario = await getUsuarioActual();
+async function getListaPorUsuarioId(usuarioId: string) {
+  "use cache";
+  cacheTag(
+    cacheTags.lista(usuarioId),
+    cacheTags.alacena(usuarioId),
+    cacheTags.usuario(usuarioId),
+  );
 
+  const [usuarioDb, lista, articulos] = await Promise.all([
+    obtenerUsuarioPorId(usuarioId),
+    obtenerListaBorradorRepo(usuarioId),
+    listarArticulosActivos(usuarioId),
+  ]);
+
+  if (!usuarioDb) {
+    return null;
+  }
+
+  return { lista, articulos };
+}
+
+export async function getListaDelUsuarioAutenticado(
+  nextPath = "/lista",
+): Promise<{
+  sesion: SesionUsuario;
+  lista: ListaComprasDetalle | null;
+  articulos: Articulo[];
+}> {
+  const sesion = await requireSesion({ nextPath });
+  const data = await getListaPorUsuarioId(sesion.id);
+
+  if (!data) {
+    redirect(`/login?next=${encodeURIComponent(nextPath)}`);
+  }
+
+  return {
+    sesion,
+    lista: data.lista,
+    articulos: data.articulos,
+  };
+}
+
+export async function obtenerOGenerarListaBorrador(
+  usuarioId: string,
+  options?: {
+    regenerar?: boolean;
+    conservarComprados?: boolean;
+  },
+): Promise<ListaComprasDetalle> {
   if (!options?.regenerar) {
-    const existente = await obtenerListaBorradorRepo(usuario.id);
+    const existente = await obtenerListaBorradorRepo(usuarioId);
     if (existente) {
       return existente;
     }
   }
 
-  const articulos = await listarArticulosActivos(usuario.id);
+  const [usuarioDb, articulos] = await Promise.all([
+    obtenerUsuarioPorId(usuarioId),
+    listarArticulosActivos(usuarioId),
+  ]);
+
+  if (!usuarioDb) {
+    throw new Error("Usuario no encontrado.");
+  }
+
   const resultado = generarListaCompras(
     articulos,
-    usuario.presupuestoLimiteCentavos,
+    usuarioDb.presupuestoLimiteCentavos,
   );
 
   return reemplazarListaBorradorRepo({
-    usuarioId: usuario.id,
-    presupuestoSnapshotCentavos: usuario.presupuestoLimiteCentavos,
+    usuarioId,
+    presupuestoSnapshotCentavos: usuarioDb.presupuestoLimiteCentavos,
     totalEstimadoCentavos: resultado.totalEstimadoCentavos,
     presupuestoExcedido: resultado.presupuestoExcedido,
     items: resultado.seleccionados,
@@ -46,10 +105,10 @@ export type ResultadoResolverIrDeCompras =
   | { accion: "confirmar"; enCarrito: number; pendientes: number };
 
 export async function resolverIrDeCompras(
+  usuarioId: string,
   forzar?: ForzarIrDeCompras,
 ): Promise<ResultadoResolverIrDeCompras> {
-  const usuario = await getUsuarioActual();
-  const resumen = await contarCompradosEnBorradorRepo(usuario.id);
+  const resumen = await contarCompradosEnBorradorRepo(usuarioId);
 
   const decision = decidirAccionIrDeCompras({
     existeBorrador: resumen !== null,
@@ -69,9 +128,10 @@ export async function resolverIrDeCompras(
     return { accion: "redirigir" };
   }
 
-  await obtenerOGenerarListaBorrador({
+  await obtenerOGenerarListaBorrador(usuarioId, {
     regenerar: true,
-    conservarComprados: decision === "regenerar" && (resumen?.enCarrito ?? 0) > 0,
+    conservarComprados:
+      decision === "regenerar" && (resumen?.enCarrito ?? 0) > 0,
   });
 
   return { accion: "redirigir" };

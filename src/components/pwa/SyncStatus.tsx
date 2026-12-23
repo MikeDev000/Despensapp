@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { EstadoSync } from "@/components/pwa/useOfflineSync";
 import { CloseIcon } from "@/components/ui/Icons";
 
@@ -14,6 +15,17 @@ export function SyncStatusBadge({
   pendientesCount,
   estadoSync,
 }: Pick<SyncStatusProps, "pendientesCount" | "estadoSync">) {
+  if (estadoSync === "auth_required") {
+    return (
+      <Link
+        href="/login"
+        className="inline-flex items-center px-2 py-0.5 bg-error-container text-on-error-container border border-ink rounded-xs font-mono text-[11px] font-semibold underline"
+      >
+        Inicia sesión ({pendientesCount})
+      </Link>
+    );
+  }
+
   if (estadoSync === "syncing") {
     return (
       <span

@@ -47,37 +47,47 @@ const LISTA_BASE: ListaComprasDetalle = {
 };
 
 describe("compactarCola", () => {
-  it("colapsa múltiples toggles del mismo artículo en la última operación", () => {
+  it("colapsa múltiples toggles del mismo artículo y usuario en la última operación", () => {
     const ops: OperacionPendiente[] = [
-      { id: "1", tipo: "stock", articuloId: "art-1", enStock: true, creadaEn: 100 },
-      { id: "2", tipo: "stock", articuloId: "art-1", enStock: false, creadaEn: 200 },
-      { id: "3", tipo: "stock", articuloId: "art-1", enStock: true, creadaEn: 300 },
-      { id: "4", tipo: "stock", articuloId: "art-1", enStock: false, creadaEn: 400 },
-      { id: "5", tipo: "stock", articuloId: "art-1", enStock: true, creadaEn: 500 },
+      { id: "1", usuarioId: "usr-1", tipo: "stock", articuloId: "art-1", enStock: true, creadaEn: 100 },
+      { id: "2", usuarioId: "usr-1", tipo: "stock", articuloId: "art-1", enStock: false, creadaEn: 200 },
+      { id: "3", usuarioId: "usr-1", tipo: "stock", articuloId: "art-1", enStock: true, creadaEn: 300 },
     ];
 
     const compactada = compactarCola(ops);
 
     expect(compactada).toHaveLength(1);
     expect(compactada[0]).toMatchObject({
+      usuarioId: "usr-1",
       tipo: "stock",
       articuloId: "art-1",
       enStock: true,
     });
   });
 
+  it("no mezcla operaciones de usuarios distintos aunque compartan IDs", () => {
+    const ops: OperacionPendiente[] = [
+      { id: "1", usuarioId: "usr-1", tipo: "stock", articuloId: "art-1", enStock: true, creadaEn: 100 },
+      { id: "2", usuarioId: "usr-2", tipo: "stock", articuloId: "art-1", enStock: false, creadaEn: 200 },
+    ];
+
+    const compactada = compactarCola(ops);
+    expect(compactada).toHaveLength(2);
+  });
+
   it("coloca finalizar siempre al final aunque se haya encolado antes", () => {
     const ops: OperacionPendiente[] = [
-      { id: "1", tipo: "finalizar", listaId: "lista-1", creadaEn: 100 },
+      { id: "1", usuarioId: "usr-1", tipo: "finalizar", listaId: "lista-1", creadaEn: 100 },
       {
         id: "2",
+        usuarioId: "usr-1",
         tipo: "carrito",
         listaId: "lista-1",
         detalleId: "det-1",
         compradoFinal: true,
         creadaEn: 200,
       },
-      { id: "3", tipo: "stock", articuloId: "art-1", enStock: true, creadaEn: 150 },
+      { id: "3", usuarioId: "usr-1", tipo: "stock", articuloId: "art-1", enStock: true, creadaEn: 150 },
     ];
 
     const compactada = compactarCola(ops);
@@ -91,12 +101,13 @@ describe("compactarCola", () => {
 });
 
 describe("aplicarPendientesAlacena", () => {
-  it("superpone cambios de stock pendientes sin mutar la entrada", () => {
+  it("superpone solo cambios del usuario activo sin mutar la entrada", () => {
     const ops: OperacionPendiente[] = [
-      { id: "1", tipo: "stock", articuloId: "art-1", enStock: true, creadaEn: 10 },
+      { id: "1", usuarioId: "usr-1", tipo: "stock", articuloId: "art-1", enStock: true, creadaEn: 10 },
+      { id: "2", usuarioId: "usr-2", tipo: "stock", articuloId: "art-1", enStock: false, creadaEn: 20 },
     ];
 
-    const resultado = aplicarPendientesAlacena([ARTICULO_BASE], ops);
+    const resultado = aplicarPendientesAlacena([ARTICULO_BASE], ops, "usr-1");
 
     expect(resultado[0].enStock).toBe(true);
     expect(ARTICULO_BASE.enStock).toBe(false);
@@ -104,20 +115,30 @@ describe("aplicarPendientesAlacena", () => {
 });
 
 describe("aplicarPendientesLista", () => {
-  it("aplica marcas de carrito y detecta cierre pendiente de la lista activa", () => {
+  it("aplica marcas de carrito y detecta cierre pendiente solo del usuario dueño de la lista", () => {
     const ops: OperacionPendiente[] = [
       {
         id: "1",
+        usuarioId: "usr-1",
         tipo: "carrito",
         listaId: "lista-1",
         detalleId: "det-1",
         compradoFinal: true,
         creadaEn: 10,
       },
-      { id: "2", tipo: "finalizar", listaId: "lista-1", creadaEn: 20 },
+      { id: "2", usuarioId: "usr-1", tipo: "finalizar", listaId: "lista-1", creadaEn: 20 },
+      {
+        id: "3",
+        usuarioId: "usr-2",
+        tipo: "carrito",
+        listaId: "lista-1",
+        detalleId: "det-1",
+        compradoFinal: false,
+        creadaEn: 30,
+      },
     ];
 
-    const resultado = aplicarPendientesLista(LISTA_BASE, ops);
+    const resultado = aplicarPendientesLista(LISTA_BASE, ops, "usr-1");
 
     expect(resultado.lista.detalles[0].compradoFinal).toBe(true);
     expect(resultado.finalizadaPendiente).toBe(true);

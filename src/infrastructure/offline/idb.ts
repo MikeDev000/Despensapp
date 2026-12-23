@@ -1,5 +1,5 @@
 const DB_NAME = "mi-despensa";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export const STORES = {
   snapshots: "snapshots",
@@ -28,8 +28,17 @@ export function openDb(): Promise<IDBDatabase | null> {
     try {
       const request = window.indexedDB.open(DB_NAME, DB_VERSION);
 
-      request.onupgradeneeded = () => {
+      request.onupgradeneeded = (event) => {
         const db = request.result;
+        // En migración v1 -> v2 recreamos snapshots y cola para aislar por usuarioId
+        if (event.oldVersion > 0 && event.oldVersion < 2) {
+          if (db.objectStoreNames.contains(STORES.snapshots)) {
+            db.deleteObjectStore(STORES.snapshots);
+          }
+          if (db.objectStoreNames.contains(STORES.cola)) {
+            db.deleteObjectStore(STORES.cola);
+          }
+        }
         if (!db.objectStoreNames.contains(STORES.snapshots)) {
           db.createObjectStore(STORES.snapshots, { keyPath: "clave" });
         }

@@ -1,25 +1,9 @@
-import { cacheTag } from "next/cache";
 import { Suspense } from "react";
 import {
   type FiltroAlacena,
   PantryView,
 } from "@/components/alacena/PantryView";
-import { CACHE_TAGS } from "@/infrastructure/cache/tags";
-import { listarArticulosActivos } from "@/infrastructure/repositories/articulo.repo";
-import { getUsuarioActual } from "@/infrastructure/repositories/usuario.repo";
-
-async function getAlacenaData() {
-  "use cache";
-  cacheTag(CACHE_TAGS.alacena, CACHE_TAGS.usuario);
-
-  const usuario = await getUsuarioActual();
-  const articulos = await listarArticulosActivos(usuario.id);
-
-  return {
-    articulos,
-    presupuestoLimiteCentavos: usuario.presupuestoLimiteCentavos,
-  };
-}
+import { getAlacenaDelUsuarioAutenticado } from "@/infrastructure/services/alacena.service";
 
 function parseFiltro(value: string | string[] | undefined): FiltroAlacena {
   if (value === "all" || value === "in" || value === "out") {
@@ -33,11 +17,20 @@ async function AlacenaContent({
 }: {
   searchParams: Promise<{ filtro?: string | string[] }>;
 }) {
-  const [params, data] = await Promise.all([searchParams, getAlacenaData()]);
+  const params = await searchParams;
+  const filtroRaw = Array.isArray(params.filtro)
+    ? params.filtro[0]
+    : params.filtro;
+  const nextPath = filtroRaw
+    ? `/alacena?filtro=${encodeURIComponent(filtroRaw)}`
+    : "/alacena";
+
+  const data = await getAlacenaDelUsuarioAutenticado(nextPath);
   const filtroInicial = parseFiltro(params.filtro);
 
   return (
     <PantryView
+      cuenta={data.sesion}
       articulos={data.articulos}
       presupuestoLimiteCentavos={data.presupuestoLimiteCentavos}
       filtroInicial={filtroInicial}

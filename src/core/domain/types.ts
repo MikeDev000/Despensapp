@@ -7,6 +7,9 @@ export type EstadoLista = "BORRADOR" | "FINALIZADA";
 export interface Usuario {
   id: string;
   nombre: string;
+  nombreCasa: string | null;
+  email: string | null;
+  username: string | null;
   presupuestoLimiteCentavos: number;
 }
 

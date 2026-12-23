@@ -1,14 +1,24 @@
 import type { Articulo, ListaComprasDetalle } from "@/core/domain/types";
 import type { SnapshotAlacena, SnapshotLista } from "@/core/offline/types";
-import { idbGet, idbPut, STORES } from "@/infrastructure/offline/idb";
+import { idbDelete, idbGet, idbPut, STORES } from "@/infrastructure/offline/idb";
+
+function claveAlacena(usuarioId: string): string {
+  return `alacena:${usuarioId}`;
+}
+
+function claveLista(usuarioId: string): string {
+  return `lista:${usuarioId}`;
+}
 
 export async function guardarSnapshotAlacena(data: {
+  usuarioId: string;
   articulos: Articulo[];
   presupuestoLimiteCentavos: number;
 }): Promise<string | null> {
   const guardadoEn = new Date().toISOString();
   const snapshot: SnapshotAlacena = {
-    clave: "alacena",
+    clave: claveAlacena(data.usuarioId),
+    usuarioId: data.usuarioId,
     articulos: data.articulos,
     presupuestoLimiteCentavos: data.presupuestoLimiteCentavos,
     guardadoEn,
@@ -17,17 +27,21 @@ export async function guardarSnapshotAlacena(data: {
   return ok ? guardadoEn : null;
 }
 
-export function leerSnapshotAlacena(): Promise<SnapshotAlacena | null> {
-  return idbGet<SnapshotAlacena>(STORES.snapshots, "alacena");
+export function leerSnapshotAlacena(
+  usuarioId: string,
+): Promise<SnapshotAlacena | null> {
+  return idbGet<SnapshotAlacena>(STORES.snapshots, claveAlacena(usuarioId));
 }
 
 export async function guardarSnapshotLista(data: {
+  usuarioId: string;
   lista: ListaComprasDetalle;
   articulosAlacena: Articulo[];
 }): Promise<string | null> {
   const guardadoEn = new Date().toISOString();
   const snapshot: SnapshotLista = {
-    clave: "lista",
+    clave: claveLista(data.usuarioId),
+    usuarioId: data.usuarioId,
     lista: data.lista,
     articulosAlacena: data.articulosAlacena,
     guardadoEn,
@@ -36,8 +50,19 @@ export async function guardarSnapshotLista(data: {
   return ok ? guardadoEn : null;
 }
 
-export function leerSnapshotLista(): Promise<SnapshotLista | null> {
-  return idbGet<SnapshotLista>(STORES.snapshots, "lista");
+export function leerSnapshotLista(
+  usuarioId: string,
+): Promise<SnapshotLista | null> {
+  return idbGet<SnapshotLista>(STORES.snapshots, claveLista(usuarioId));
+}
+
+export async function limpiarSnapshotsUsuario(
+  usuarioId: string,
+): Promise<void> {
+  await Promise.all([
+    idbDelete(STORES.snapshots, claveAlacena(usuarioId)),
+    idbDelete(STORES.snapshots, claveLista(usuarioId)),
+  ]);
 }
 
 export function formatearFechaSnapshot(isoString: string): string {

@@ -75,3 +75,18 @@ El Service Worker (`public/sw.js`) se registra automáticamente en producción (
   - Los toques offline se guardan y compactan en IndexedDB. Al recuperar conexión (o volver a abrir la app con red), se envían en orden al servidor y la vista se refresca sola.
 - **Actualizar versión del Service Worker:**
   - Cuando exista una nueva versión desplegada, aparecerá un aviso **Nueva versión disponible** con el botón **Actualizar**. Para forzar limpieza manual en desarrollo/pruebas: DevTools → *Application* → *Service Workers* → *Unregister* y recargar.
+
+## Autenticación y Multi-tenancy (Fase 2)
+
+- **Métodos de acceso (`/login`):**
+  - **Google OAuth** (principal, 1 toque; en el primer ingreso solicita en `/bienvenida` el **Nombre de la casa**).
+  - **Correo o usuario + contraseña** (sin verificación obligatoria de correo en el MVP; incluye **Nombre de la casa** obligatorio al crear cuenta).
+- **Sesión persistente ("Recordar sesión") optimizada para Neon:**
+  - Duración de 90 días con renovación en BD solo cada 7 días (`updateAge`) y `cookieCache` firmado de 30 minutos para evitar consultas repetidas a Neon en cada navegación o escaneo NFC.
+- **Variables de entorno de Auth (`.env`):**
+  - `BETTER_AUTH_SECRET` (mínimo 32 caracteres) y `BETTER_AUTH_URL` (ej. `http://localhost:3000`).
+  - `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` (Callback URL en Google Cloud Console: `<BETTER_AUTH_URL>/api/auth/callback/google`).
+- **Reclamar datos de `seed` en DEV (opcional):**
+  ```bash
+  npx tsx --env-file=.env prisma/claim-dev-user.ts tu-correo@ejemplo.com
+  ```

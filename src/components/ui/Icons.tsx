@@ -94,3 +94,35 @@ export function MoonIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function UserIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="square" aria-hidden="true" {...props}>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" />
+    </svg>
+  );
+}
+
+export function GoogleIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      <path
+        fill="currentColor"
+        d="M21.35 11.1H12v2.9h5.35c-.25 1.4-1.05 2.6-2.25 3.4v2.8h3.65c2.15-1.95 3.35-4.85 3.35-8.25 0-.6-.05-1.2-.15-1.85Z"
+      />
+      <path
+        fill="currentColor"
+        d="M12 22c2.95 0 5.45-.95 7.25-2.65l-3.65-2.8c-1 .65-2.25 1.05-3.6 1.05-2.8 0-5.15-1.9-6-4.45H2.25v2.9C4.05 19.6 7.75 22 12 22Z"
+      />
+      <path
+        fill="currentColor"
+        d="M6 13.15a6.45 6.45 0 0 1 0-4.3v-2.9H2.25a9.98 9.98 0 0 0 0 10.1L6 13.15Z"
+      />
+      <path
+        fill="currentColor"
+        d="M12 5.4c1.6 0 3.05.55 4.2 1.65l3.15-3.15C17.45 2.1 14.95 1 12 1 7.75 1 4.05 3.4 2.25 7.05L6 9.95C6.85 7.3 9.2 5.4 12 5.4Z"
+      />
+    </svg>
+  );
+}

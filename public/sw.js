@@ -1,11 +1,10 @@
-const CACHE_VERSION = "mi-despensa-v1";
+const CACHE_VERSION = "mi-despensa-v2";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGES_CACHE = `${CACHE_VERSION}-pages`;
 
 const PRECACHE_URLS = [
-  "/alacena",
-  "/lista",
   "/offline",
+  "/login",
   "/manifest.webmanifest",
   "/icono.svg",
   "/icons/icon-192.png",
@@ -20,7 +19,7 @@ self.addEventListener("install", (event) => {
       Promise.allSettled(
         PRECACHE_URLS.map((url) =>
           fetch(url, { cache: "reload" }).then((response) => {
-            if (response.ok) {
+            if (response.ok && !response.redirected) {
               return cache.put(url, response);
             }
           }),
@@ -47,8 +46,11 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SKIP_WAITING") {
+  if (!event.data) return;
+  if (event.data.type === "SKIP_WAITING") {
     self.skipWaiting();
+  } else if (event.data.type === "CLEAR_PAGES_CACHE") {
+    event.waitUntil(caches.delete(PAGES_CACHE));
   }
 });
 
@@ -77,7 +79,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith("/_next/data/")) {
+  if (
+    url.pathname.startsWith("/_next/data/") ||
+    url.pathname.startsWith("/api/auth/")
+  ) {
     return;
   }
 
@@ -88,7 +93,7 @@ self.addEventListener("fetch", (event) => {
           return cached;
         }
         return fetch(request).then((response) => {
-          if (response.ok) {
+          if (response.ok && !response.redirected) {
             const copy = response.clone();
             caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
           }
@@ -103,13 +108,16 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok) {
+          // Solo cachea HTML autenticado válido (nunca redirects hacia /login)
+          if (
+            response.ok &&
+            !response.redirected &&
+            (url.pathname === "/alacena" || url.pathname === "/lista")
+          ) {
             const copy = response.clone();
             caches.open(PAGES_CACHE).then((cache) => {
               cache.put(request, copy);
-              if (url.pathname === "/alacena" || url.pathname === "/lista") {
-                cache.put(url.pathname, response.clone());
-              }
+              cache.put(url.pathname, response.clone());
             });
           }
           return response;
@@ -121,6 +129,11 @@ self.addEventListener("fetch", (event) => {
           if (url.pathname === "/alacena" || url.pathname === "/lista") {
             const base = await caches.match(url.pathname);
             if (base) return base;
+          }
+
+          if (url.pathname === "/login") {
+            const cachedLogin = await caches.match("/login");
+            if (cachedLogin) return cachedLogin;
           }
 
           const offlinePage = await caches.match("/offline");

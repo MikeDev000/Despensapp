@@ -1,25 +1,8 @@
-import { cacheTag } from "next/cache";
 import { Suspense } from "react";
 import { ShoppingListView } from "@/components/lista/ShoppingListView";
 import { OfflineSafeLink } from "@/components/pwa/OfflineSafeLink";
 import { ArrowBackIcon, CheckCircleIcon } from "@/components/ui/Icons";
-import { CACHE_TAGS } from "@/infrastructure/cache/tags";
-import { listarArticulosActivos } from "@/infrastructure/repositories/articulo.repo";
-import { obtenerListaBorradorRepo } from "@/infrastructure/repositories/lista.repo";
-import { getUsuarioActual } from "@/infrastructure/repositories/usuario.repo";
-
-async function getListaData() {
-  "use cache";
-  cacheTag(CACHE_TAGS.lista, CACHE_TAGS.alacena, CACHE_TAGS.usuario);
-
-  const usuario = await getUsuarioActual();
-  const [lista, articulos] = await Promise.all([
-    obtenerListaBorradorRepo(usuario.id),
-    listarArticulosActivos(usuario.id),
-  ]);
-
-  return { lista, articulos };
-}
+import { getListaDelUsuarioAutenticado } from "@/infrastructure/services/lista.service";
 
 interface ListaSearchParams {
   finalizada?: string | string[];
@@ -31,9 +14,9 @@ async function ListaContent({
 }: {
   searchParams: Promise<ListaSearchParams>;
 }) {
-  const [params, { lista, articulos }] = await Promise.all([
+  const [params, { sesion, lista, articulos }] = await Promise.all([
     searchParams,
-    getListaData(),
+    getListaDelUsuarioAutenticado("/lista"),
   ]);
 
   if (!lista) {
@@ -41,7 +24,10 @@ async function ListaContent({
     const restockRaw = Array.isArray(params.restock)
       ? params.restock[0]
       : params.restock;
-    const restockCount = Math.max(0, Number.parseInt(restockRaw ?? "0", 10) || 0);
+    const restockCount = Math.max(
+      0,
+      Number.parseInt(restockRaw ?? "0", 10) || 0,
+    );
 
     if (esFinalizada) {
       return (
@@ -83,7 +69,7 @@ async function ListaContent({
                 Lista de Compras
               </h1>
               <p className="text-[13px] leading-[18px] text-on-surface-variant">
-                Sin lista activa en curso
+                {sesion.nombreCasa ?? "Sin lista activa en curso"}
               </p>
             </div>
           </div>
@@ -110,7 +96,14 @@ async function ListaContent({
     );
   }
 
-  return <ShoppingListView lista={lista} articulosAlacena={articulos} />;
+  return (
+    <ShoppingListView
+      usuarioId={sesion.id}
+      nombreCasa={sesion.nombreCasa}
+      lista={lista}
+      articulosAlacena={articulos}
+    />
+  );
 }
 
 function ListaSkeleton() {

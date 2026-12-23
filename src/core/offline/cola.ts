@@ -4,19 +4,14 @@ import type { OperacionPendiente } from "@/core/offline/types";
 function claveOperacion(op: OperacionPendiente): string {
   switch (op.tipo) {
     case "stock":
-      return `stock:${op.articuloId}`;
+      return `stock:${op.usuarioId}:${op.articuloId}`;
     case "carrito":
-      return `carrito:${op.listaId}:${op.detalleId}`;
+      return `carrito:${op.usuarioId}:${op.listaId}:${op.detalleId}`;
     case "finalizar":
-      return `finalizar:${op.listaId}`;
+      return `finalizar:${op.usuarioId}:${op.listaId}`;
   }
 }
 
-/**
- * Compacta la cola dejando solo la última operación por entidad/campo
- * y mueve cualquier operación `finalizar` al final para asegurar que
- * primero se sincronicen todas las marcas del carrito.
- */
 export function compactarCola(
   ops: readonly OperacionPendiente[],
 ): OperacionPendiente[] {
@@ -46,15 +41,17 @@ export function compactarCola(
   return [...regulares, ...cierres];
 }
 
-/**
- * Superpone operaciones `stock` pendientes sobre los artículos de la alacena.
- */
 export function aplicarPendientesAlacena(
   articulos: readonly Articulo[],
   ops: readonly OperacionPendiente[],
+  usuarioId?: string,
 ): Articulo[] {
+  const filtradas = usuarioId
+    ? ops.filter((op) => op.usuarioId === usuarioId)
+    : ops;
+
   const stockMap = new Map<string, boolean>();
-  for (const op of compactarCola(ops)) {
+  for (const op of compactarCola(filtradas)) {
     if (op.tipo === "stock") {
       stockMap.set(op.articuloId, op.enStock);
     }
@@ -73,17 +70,18 @@ export function aplicarPendientesAlacena(
   });
 }
 
-/**
- * Superpone operaciones `carrito` y `finalizar` pendientes sobre la lista activa.
- */
 export function aplicarPendientesLista(
   lista: ListaComprasDetalle,
   ops: readonly OperacionPendiente[],
+  usuarioId?: string,
 ): { lista: ListaComprasDetalle; finalizadaPendiente: boolean } {
+  const targetUser = usuarioId ?? lista.usuarioId;
+  const filtradas = ops.filter((op) => op.usuarioId === targetUser);
+
   const carritoMap = new Map<string, boolean>();
   let finalizadaPendiente = false;
 
-  for (const op of compactarCola(ops)) {
+  for (const op of compactarCola(filtradas)) {
     if (op.tipo === "carrito" && op.listaId === lista.id) {
       carritoMap.set(op.detalleId, op.compradoFinal);
     } else if (op.tipo === "finalizar" && op.listaId === lista.id) {
